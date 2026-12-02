@@ -34,7 +34,7 @@ async function startApi(t, circulation) {
 
 function fixture({ fine = null, eligibility = { eligible: true } } = {}) {
   const copy = { barcode: INPUT.barcode, bookId: 'BK-1042', status: CopyStatus.AVAILABLE };
-  const state = { loan: null, transactions: 0, fineCalls: 0, audit: [], dashboardReads: [] };
+  const state = { loan: null, transactions: 0, fineCalls: 0, audit: [], checkoutAudit: [], dashboardReads: [] };
   const transaction = {
     findCopyByBarcode: (barcode) => barcode === copy.barcode ? copy : null,
     findBorrower: (id) => id === STUDENT.id ? { id } : null,
@@ -44,6 +44,7 @@ function fixture({ fine = null, eligibility = { eligible: true } } = {}) {
       return state.loan;
     },
     updateCopyStatus(_barcode, status) { copy.status = status; },
+    recordCheckoutAudit: (entry) => state.checkoutAudit.push(entry),
     findLoanById: (id) => state.loan?.id === id ? state.loan : null,
     assessReturnFine() {
       state.fineCalls += 1;
@@ -119,6 +120,8 @@ test('checkout uses the verified librarian and policy date, and rejects a second
 
   await assertProblem(await request(CHECKOUT, checkoutRequest()), 409, 'COPY_UNAVAILABLE');
   assert.equal(state.loan, loan);
+  assert.equal(state.checkoutAudit.length, 1);
+  assert.equal(state.checkoutAudit[0].librarianId, LIBRARIAN.id);
 });
 
 test('checkout rejects malformed, incomplete, oversized, or client-controlled policy inputs before opening a transaction', async (t) => {

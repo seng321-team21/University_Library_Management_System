@@ -12,7 +12,7 @@ class CheckoutError extends Error {
 /**
  * The caller supplies the verified librarian ID. The transaction must protect
  * the copy and the borrower's eligibility through commit, enforce one open
- * loan per copy, and roll back all writes on failure.
+ * loan per copy, and roll back all writes, including the checkout audit, on failure.
  */
 export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
   withTransaction,
@@ -24,7 +24,8 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
   return withTransaction(async (transaction) => {
     const copy = await transaction.findCopyByBarcode(barcode);
     if (!copy) throw new CheckoutError('COPY_NOT_FOUND', 'No copy matches this barcode.');
-    if (copy.status !== CopyStatus.AVAILABLE && copy.status !== CopyStatus.RESERVED) {
+    const previousCopyStatus = copy.status;
+    if (previousCopyStatus !== CopyStatus.AVAILABLE && previousCopyStatus !== CopyStatus.RESERVED) {
       throw new CheckoutError('COPY_UNAVAILABLE', 'This copy is unavailable for checkout.');
     }
 
@@ -32,7 +33,7 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
     if (!borrower) throw new CheckoutError('BORROWER_NOT_FOUND', 'No member matches this identifier.');
 
     let reservation;
-    if (copy.status === CopyStatus.RESERVED) {
+    if (previousCopyStatus === CopyStatus.RESERVED) {
       reservation = await transaction.findPickupReservationForCopy(copy.barcode);
       if (!reservation || reservation.borrowerId !== borrower.id) {
         throw new CheckoutError('COPY_UNAVAILABLE', 'This copy is not held for this borrower.');
@@ -50,17 +51,29 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
       throw new TypeError('The loan policy must provide a valid due date after checkout.');
     }
 
+    const loanStatus = 'ACTIVE';
+    const copyStatus = CopyStatus.ON_LOAN;
     const loan = await transaction.createLoan({
       barcode: copy.barcode,
       bookId: copy.bookId,
       borrowerId: borrower.id,
       staffId: librarianId,
-      status: 'ACTIVE',
+      status: loanStatus,
       checkoutDate,
       dueDate,
     });
-    await transaction.updateCopyStatus(copy.barcode, CopyStatus.ON_LOAN);
+    await transaction.updateCopyStatus(copy.barcode, copyStatus);
     if (reservation) await transaction.fulfillReservation(reservation.id);
+    await transaction.recordCheckoutAudit({
+      librarianId,
+      checkoutDate,
+      loanId: loan.id,
+      barcode: copy.barcode,
+      borrowerId: borrower.id,
+      previousCopyStatus,
+      copyStatus,
+      loanStatus,
+    });
     return loan;
   });
 }

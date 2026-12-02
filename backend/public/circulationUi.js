@@ -2,6 +2,12 @@ const dueDateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul',
 });
 
+const eligibilityMessages = new Map([
+  ['LOAN_LIMIT_REACHED', 'The member has reached their loan limit.'],
+  ['UNPAID_FINES', 'The member has unpaid fines that block checkout.'],
+  ['OVERDUE_LOANS', 'The member has overdue loans that block checkout.'],
+]);
+
 export async function requestJson(path, options) {
   let response;
   try {
@@ -14,6 +20,12 @@ export async function requestJson(path, options) {
   if (!response.ok) {
     if (response.status === 401) throw new Error('Sign in to the library to continue.');
     if (body?.code === 'ROUTE_NOT_FOUND') throw new Error('This library service is currently unavailable.');
+    if (body?.code === 'MEMBER_INELIGIBLE') {
+      const messages = Array.isArray(body.reasons)
+        ? body.reasons.map((reason) => eligibilityMessages.get(reason)).filter(Boolean)
+        : [];
+      throw new Error(messages.join(' ') || 'This member is ineligible for checkout.');
+    }
     throw new Error(typeof body?.detail === 'string' && body.detail ? body.detail : 'The library service could not complete the request.');
   }
   if (!body || typeof body !== 'object') throw new Error('The library service returned an unexpected response.');

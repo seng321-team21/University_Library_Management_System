@@ -36,6 +36,12 @@ export async function checkinCopy(loanId, librarianId, { withTransaction, now = 
 
     const returnedAt = now();
     const fine = await transaction.assessReturnFine(loan, returnedAt, librarianId);
+    if (fine !== null && (
+      typeof fine !== 'object' || Array.isArray(fine)
+      || !Number.isSafeInteger(fine.amountKurus) || fine.amountKurus < 0
+    )) {
+      throw new TypeError('The fine must be null or a record with a non-negative safe integer amount in kuruş.');
+    }
     const returnedLoan = await transaction.markLoanReturned(loan.id, returnedAt);
     const reservation = await transaction.allocateReturnedCopy(copy, returnedAt, librarianId);
     const copyStatus = reservation ? CopyStatus.RESERVED : CopyStatus.AVAILABLE;

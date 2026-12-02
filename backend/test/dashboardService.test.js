@@ -133,6 +133,23 @@ test('dashboard rejects a loan that lacks a policy-resolved deadline', async () 
   await assert.rejects(dashboard.read(MEMBER_ID), /require a valid due date/);
 });
 
+test('dashboard requires a positive safe integer position for pending reservations', async () => {
+  for (const queuePosition of [undefined, null, 0, -1, 1.5, '2', NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    const dashboard = fixture({ [MEMBER_ID]: { reservations: [{ ...WAITING, queuePosition }] } });
+
+    await assert.rejects(dashboard.read(MEMBER_ID), /require a positive safe integer queue position/);
+  }
+
+  const waiting = { ...WAITING, queuePosition: 1 };
+  const confirmed = { ...WAITING, id: 'RSV-2', status: 'CONFIRMED', queuePosition: undefined };
+  const dashboard = fixture({ [MEMBER_ID]: { reservations: [waiting, confirmed] } });
+
+  assert.deepEqual((await dashboard.read(MEMBER_ID)).activeReservations, [
+    { id: waiting.id, bookId: waiting.bookId, status: 'PENDING', queuePosition: 1 },
+    { id: confirmed.id, bookId: confirmed.bookId, status: 'CONFIRMED', queuePosition: null },
+  ]);
+});
+
 test('dashboard rejects invalid unpaid amounts and accrued previews', async () => {
   for (const amountKurus of ['525', -1, 0.5, NaN, Infinity, undefined, Number.MAX_SAFE_INTEGER + 1]) {
     const invalidFine = fixture({ [MEMBER_ID]: { fines: [{ ...UNPAID_FINE, amountKurus }] } });

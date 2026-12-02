@@ -23,7 +23,14 @@ const OVERDUE_LOAN = { ...LOAN, status: 'OVERDUE', dueDate: new Date('2026-12-01
 const FINE = { id: 'FINE-1', loanId: LOAN_ID, amountKurus: 1500, status: 'UNPAID' };
 const RESERVATION = { id: 'RSV-1', borrowerId: 'MEMBER-3', status: 'CONFIRMED' };
 
-function fixture({ loan = LOAN, copyStatus = CopyStatus.ON_LOAN, fine = null, reservation = null, auditError } = {}) {
+function fixture({
+  loan = LOAN,
+  copyStatus = CopyStatus.ON_LOAN,
+  fine = null,
+  getFineResult = () => fine,
+  reservation = null,
+  auditError,
+} = {}) {
   const repository = new BookRepository({
     books: [{ id: BOOK_ID }],
     copies: [
@@ -46,7 +53,7 @@ function fixture({ loan = LOAN, copyStatus = CopyStatus.ON_LOAN, fine = null, re
         assert.equal(returnedAt, RETURNED_AT);
         assert.equal(librarianId, LIBRARIAN_ID);
         if (fine) draft.fines.push(fine);
-        return fine;
+        return getFineResult();
       },
       markLoanReturned: (id, returnedAt) => {
         const record = draft.loans.find((entry) => entry.id === id);
@@ -170,4 +177,22 @@ test('an audit failure rolls back the staged return, fine, reservation allocatio
 
   assert.deepEqual(desk.state, { loans: [OTHER_LOAN, OVERDUE_LOAN], fines: [], allocations: [], audit: [] });
   assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.ON_LOAN);
+});
+
+test('an invalid fine result prevents the return and discards a fine staged by the adapter', async () => {
+  const invalidFines = [
+    undefined,
+    1500,
+    Object.assign([], { amountKurus: 1500 }),
+    {},
+    ...['1500', -1, 1.5, Number.MAX_SAFE_INTEGER + 1].map((amountKurus) => ({ ...FINE, amountKurus })),
+  ];
+  for (const result of invalidFines) {
+    const desk = fixture({ loan: OVERDUE_LOAN, fine: FINE, getFineResult: () => result, reservation: RESERVATION });
+
+    await assert.rejects(desk.checkin(), /fine must be null or a record with a non-negative safe integer amount/);
+
+    assert.deepEqual(desk.state, { loans: [OTHER_LOAN, OVERDUE_LOAN], fines: [], allocations: [], audit: [] });
+    assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.ON_LOAN);
+  }
 });

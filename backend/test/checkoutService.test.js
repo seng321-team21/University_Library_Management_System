@@ -21,13 +21,14 @@ function fixture({
   getDueDate = () => DUE_DATE,
   onCreateLoan,
   fulfillmentError,
+  onRecordAudit,
 } = {}) {
   const repository = new BookRepository({
     books: [{ id: BOOK_ID }],
     copies: [{ barcode: BARCODE, bookId: BOOK_ID, shelfLocation: 'Floor 1 - A1', status: copyStatus }],
   });
   const availability = new AvailabilityService(repository);
-  let state = { loans: [], reservation };
+  let state = { loans: [], reservation, audit: [] };
   let pending = Promise.resolve();
 
   // Serialize the test callbacks and publish staged changes only on success.
@@ -55,6 +56,10 @@ function fixture({
           draft.reservation.status = 'FULFILLED';
           if (fulfillmentError) throw fulfillmentError;
         },
+        recordCheckoutAudit: async (event) => {
+          draft.audit.push(event);
+          onRecordAudit?.(draft, copy);
+        },
       });
       repository.updateCopyStatus(copy.barcode, copy.status);
       state = draft;
@@ -72,6 +77,7 @@ function fixture({
     }),
     get loans() { return state.loans; },
     get reservation() { return state.reservation; },
+    get audit() { return state.audit; },
     getBookDetail: () => availability.getBookDetail(BOOK_ID),
   };
 }
@@ -99,6 +105,16 @@ test('checkout creates an active loan with the policy due date and updates US-06
     dueDate: DUE_DATE,
   });
   assert.deepEqual(desk.loans, [loan]);
+  assert.deepEqual(desk.audit, [{
+    librarianId: LIBRARIAN_ID,
+    checkoutDate: CHECKOUT_DATE,
+    loanId: loan.id,
+    barcode: BARCODE,
+    borrowerId: BORROWER.id,
+    previousCopyStatus: CopyStatus.AVAILABLE,
+    copyStatus: CopyStatus.ON_LOAN,
+    loanStatus: 'ACTIVE',
+  }]);
   const detail = desk.getBookDetail();
   assert.equal(detail.totalCopies, 1);
   assert.equal(detail.availableCopies, 0);
@@ -151,6 +167,7 @@ test('eligibility rejection preserves the supplied reasons and leaves a held cop
   assert.equal(desk.loans.length, 0);
   assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.RESERVED);
   assert.deepEqual(desk.reservation, HELD_RESERVATION);
+  assert.deepEqual(desk.audit, []);
 });
 
 test('a reserved copy requires a reservation for the borrower, which checkout fulfills', async () => {
@@ -171,6 +188,8 @@ test('a reserved copy requires a reservation for the borrower, which checkout fu
   assert.deepEqual(desk.loans, [loan]);
   assert.equal(desk.reservation.status, 'FULFILLED');
   assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.ON_LOAN);
+  assert.equal(desk.audit.length, 1);
+  assert.equal(desk.audit[0].previousCopyStatus, CopyStatus.RESERVED);
 });
 
 test('overlapping checkout requests for the same barcode create only one loan with serialized transactions', async () => {
@@ -218,4 +237,26 @@ test('a reservation write failure rolls back the staged loan, copy status, and r
   assert.equal(desk.loans.length, 0);
   assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.RESERVED);
   assert.deepEqual(desk.reservation, HELD_RESERVATION);
+  assert.deepEqual(desk.audit, []);
+});
+
+test('a checkout audit failure rolls back the staged loan, copy status, and hold fulfillment', async () => {
+  const auditError = new Error('Audit write failed');
+  const desk = fixture({
+    copyStatus: CopyStatus.RESERVED,
+    reservation: HELD_RESERVATION,
+    onRecordAudit(draft, copy) {
+      assert.equal(draft.loans.length, 1);
+      assert.equal(copy.status, CopyStatus.ON_LOAN);
+      assert.equal(draft.reservation.status, 'FULFILLED');
+      throw auditError;
+    },
+  });
+
+  await assert.rejects(desk.checkout(), (error) => error === auditError);
+
+  assert.deepEqual(desk.loans, []);
+  assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.RESERVED);
+  assert.deepEqual(desk.reservation, HELD_RESERVATION);
+  assert.deepEqual(desk.audit, []);
 });

@@ -36,12 +36,12 @@ export async function getMemberDashboard(memberId, {
     });
   const activeReservations = reservations
     .filter(({ status }) => status === 'PENDING' || status === 'CONFIRMED')
-    .map(({ id, bookId, status, queuePosition }) => ({
-      id,
-      bookId,
-      status,
-      queuePosition: status === 'PENDING' ? queuePosition : null,
-    }));
+    .map(({ id, bookId, status, queuePosition }) => {
+      if (status === 'PENDING' && (!Number.isSafeInteger(queuePosition) || queuePosition < 1)) {
+        throw new TypeError('Pending reservations require a positive safe integer queue position.');
+      }
+      return { id, bookId, status, queuePosition: status === 'PENDING' ? queuePosition : null };
+    });
   const totalUnpaidFineKurus = fines
     .filter(({ status }) => status === 'UNPAID')
     .reduce((total, { amountKurus }) => {
