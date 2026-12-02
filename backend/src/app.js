@@ -4,6 +4,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
+import { createCirculationHandler } from './http/circulationHttp.js';
 import { sendJson, sendProblem } from './http/problem.js';
 
 const API_PREFIX = '/api/v1';
@@ -29,8 +30,9 @@ async function serveStatic(res, pathname) {
  * Builds the UniLib HTTP server.
  * US-06 endpoint: GET /api/v1/books/{bookId}
  */
-export function createApp({ repository }) {
+export function createApp({ repository, circulation }) {
   const availability = new AvailabilityService(repository);
+  const handleCirculation = circulation && createCirculationHandler(circulation);
 
   return createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
@@ -48,6 +50,8 @@ export function createApp({ repository }) {
         }
         return sendJson(res, 200, availability.getBookDetail(bookId));
       }
+
+      if (handleCirculation && await handleCirculation(req, res, pathname)) return;
 
       if (pathname.startsWith(API_PREFIX)) {
         return sendProblem(res, 404, 'Not Found', 'ROUTE_NOT_FOUND', `No API route for ${pathname}.`);

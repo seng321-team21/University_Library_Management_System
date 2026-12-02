@@ -6,6 +6,13 @@ info:
     Draft OpenAPI 3.1.0 specification for the University Library Management System
     (UniLib). Supports resource discovery, reservation lifecycle, checkout/loan
     tracking, and overdue handling.
+
+    Checkout, check-in, and the member dashboard describe the configured routes.
+    The default server leaves them inactive until shared authentication and the
+    required services are wired. An inactive route returns a `404 ROUTE_NOT_FOUND`
+    Problem. Configured routes return `Cache-Control: no-store`. An unsupported
+    method on a configured route returns a `405 METHOD_NOT_ALLOWED` Problem
+    with `Allow` set to the documented method.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local development environment
@@ -142,7 +149,13 @@ paths:
     post:
       summary: Record a physical book checkout (Loan)
       operationId: checkoutBook
-      description: Librarian records physical handover of a book to an authenticated borrower.
+      description: >-
+        Requires the `LIBRARIAN` role. The verified librarian records a loan for the
+        borrower identified by `borrowerId` and the physical copy identified by `barcode`.
+        The server takes the librarian identity from authentication and the due date
+        from the loan policy. The JSON request body has a 4096-byte limit.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -151,47 +164,158 @@ paths:
               $ref: '#/components/schemas/NewLoan'
       responses:
         '201':
-          description: Book successfully loaned out
+          description: An active loan was recorded and the copy is now on loan.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Loan'
+                $ref: '#/components/schemas/CheckoutResponse'
         '400':
-          $ref: '#/components/responses/BadRequest'
-        '403':
-          description: Action not allowed for current staff role
-        '409':
-          description: Book copy is currently marked as checked out or lost
+          description: The checkout JSON body is invalid, incomplete, or too large.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 400 }
+                  code: { const: INVALID_CHECKOUT }
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: >-
+            `FORBIDDEN_ROLE` means the verified user lacks the librarian role.
+            An eligibility block uses the recognized reason as its `code`. When several
+            distinct recognized reasons apply, `reasons` lists them in the order
+            `LOAN_LIMIT_REACHED`, `UNPAID_FINES`, `OVERDUE_LOANS`, and `code` is the
+            first listed reason. This order is a presentation convention. If an
+            eligibility decision cannot authorize checkout and supplies no recognized
+            reason, the response uses the generic `MEMBER_INELIGIBLE` code.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 403 }
+                  code:
+                    enum: [FORBIDDEN_ROLE, LOAN_LIMIT_REACHED, UNPAID_FINES, OVERDUE_LOANS, MEMBER_INELIGIBLE]
+                  reasons: { minItems: 2 }
+                if:
+                  properties:
+                    code: { enum: [FORBIDDEN_ROLE, MEMBER_INELIGIBLE] }
+                then:
+                  properties:
+                    reasons: false
+        '404':
+          description: The barcode or borrower identifier did not match a record.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 404 }
+                  code: { enum: [COPY_NOT_FOUND, BORROWER_NOT_FOUND] }
+        '409':
+          description: The copy is unavailable for checkout or is held for a different borrower.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 409 }
+                  code: { const: COPY_UNAVAILABLE }
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
 
   /loans/{loanId}/return:
     put:
       summary: Record book return
       operationId: returnBook
-      description: Librarian accepts returned physical book and closes active loan.
+      description: >-
+        Requires the `LIBRARIAN` role. The verified librarian closes an active or
+        overdue loan by its ID. The returned copy is available or held for a reservation
+        according to the reservation service. The fine service supplies any assessed fine.
+      security:
+        - bearerAuth: []
       parameters:
         - name: loanId
           in: path
           required: true
+          description: Non-blank loan identifier. The decoded identifier cannot contain a slash.
           schema:
             type: string
+            pattern: '^[^/]*[^\s/][^/]*$'
             example: "LN-5501"
       responses:
         '200':
-          description: Book marked as returned
+          description: Loan marked as returned, with the resulting copy status and assessed fine, if any.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Loan'
+                $ref: '#/components/schemas/CheckinResponse'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: The loan identifier is malformed or invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 400 }
+                  code: { const: INVALID_LOAN_ID }
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
         '404':
-          $ref: '#/components/responses/NotFound'
+          description: No loan matched the identifier.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 404 }
+                  code: { const: LOAN_NOT_FOUND }
+        '409':
+          description: The loan was already returned, is closed for check-in, or has no associated copy currently on loan.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+                properties:
+                  status: { const: 409 }
+                  code: { enum: [LOAN_ALREADY_RETURNED, LOAN_NOT_OPEN, LOAN_COPY_MISMATCH] }
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
+
+  /me/dashboard:
+    get:
+      summary: Get the authenticated member's dashboard
+      operationId: getMemberDashboard
+      description: >-
+        Requires the `STUDENT` or `ACADEMIC_STAFF` role. The verified member identity
+        determines the data scope. Use the catalog book detail endpoint to resolve
+        titles from the returned book IDs.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The member's current loans, active reservations, and separate fine totals.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberDashboard'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     Book:
       type: object
@@ -331,32 +455,28 @@ components:
 
     NewLoan:
       type: object
-      required:
-        - bookId
-        - borrowerId
-        - staffId
-        - dueDate
+      additionalProperties: false
+      required: [barcode, borrowerId]
       properties:
-        bookId:
+        barcode:
           type: string
-          example: "BK-1042"
+          pattern: '\S'
+          description: Barcode on the physical copy.
+          example: "CP-1042-01"
         borrowerId:
           type: string
+          pattern: '\S'
+          description: Identifier of the member borrowing the copy.
           example: "STU-2023001"
-        staffId:
-          type: string
-          example: "STF-401"
-        dueDate:
-          type: string
-          format: date-time
-          example: "2026-11-19T17:00:00Z"
 
     Loan:
       type: object
+      additionalProperties: false
       required:
         - id
         - bookId
         - borrowerId
+        - barcode
         - status
         - checkoutDate
         - dueDate
@@ -370,6 +490,9 @@ components:
         borrowerId:
           type: string
           example: "STU-2023001"
+        barcode:
+          type: string
+          example: "CP-1042-01"
         status:
           type: string
           enum: [ACTIVE, RETURNED, OVERDUE, LOST]
@@ -381,12 +504,137 @@ components:
         dueDate:
           type: string
           format: date-time
+          description: Deadline supplied by the server-side loan policy.
           example: "2026-11-19T17:00:00Z"
         returnedAt:
+          type: ['string', 'null']
+          format: date-time
+          description: The return timestamp. On checkout this field may be absent or null.
+          example: null
+
+    CheckoutResponse:
+      type: object
+      additionalProperties: false
+      required: [loan, copyStatus]
+      properties:
+        loan:
+          $ref: '#/components/schemas/Loan'
+          properties:
+            status: { const: ACTIVE }
+            returnedAt: { type: 'null' }
+        copyStatus:
+          const: ON_LOAN
+
+    CheckinResponse:
+      type: object
+      additionalProperties: false
+      required: [loan, copyStatus, fine]
+      properties:
+        loan:
+          $ref: '#/components/schemas/Loan'
+          required: [returnedAt]
+          properties:
+            status: { const: RETURNED }
+            returnedAt: { type: string }
+        copyStatus:
+          type: string
+          enum: [AVAILABLE, RESERVED]
+        fine:
+          description: The newly assessed return fine, or null when no fine was assessed.
+          anyOf:
+            - $ref: '#/components/schemas/ReturnFine'
+            - type: 'null'
+
+    KurusAmount:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+      description: Non-negative safe integer in kuruş (100 kuruş = 1 TRY).
+
+    ReturnFine:
+      type: object
+      additionalProperties: false
+      description: >-
+        The amountKurus must equal chargeableDays multiplied by dailyRateKurus.
+        The product must be a positive safe integer.
+      required: [id, status, amountKurus, chargeableDays, dailyRateKurus]
+      properties:
+        id:
+          type: string
+          pattern: '\S'
+        status:
+          const: UNPAID
+        amountKurus:
+          $ref: '#/components/schemas/KurusAmount'
+          minimum: 1
+        chargeableDays:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+          description: The number of overdue days charged by the fine service.
+        dailyRateKurus:
+          $ref: '#/components/schemas/KurusAmount'
+          minimum: 1
+
+    MemberDashboard:
+      type: object
+      additionalProperties: false
+      required: [currentLoans, activeReservations, totalUnpaidFineKurus, accruedFinePreviewKurus]
+      properties:
+        currentLoans:
+          type: array
+          description: Active and overdue loans that have not been returned.
+          items:
+            $ref: '#/components/schemas/DashboardLoan'
+        activeReservations:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardReservation'
+        totalUnpaidFineKurus:
+          $ref: '#/components/schemas/KurusAmount'
+          description: Total persisted unpaid fines in kuruş.
+        accruedFinePreviewKurus:
+          $ref: '#/components/schemas/KurusAmount'
+          description: Estimated accrued fines in kuruş for current overdue loans, calculated without persisting them.
+
+    DashboardLoan:
+      type: object
+      additionalProperties: false
+      required: [id, bookId, dueDate, overdue]
+      properties:
+        id: { type: string }
+        bookId: { type: string }
+        dueDate:
           type: string
           format: date-time
-          nullable: true
-          example: null
+        overdue:
+          type: boolean
+          description: True when the current time is past the policy-resolved deadline.
+
+    DashboardReservation:
+      type: object
+      additionalProperties: false
+      required: [id, bookId, status, queuePosition]
+      properties:
+        id: { type: string }
+        bookId: { type: string }
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED]
+        queuePosition:
+          type: ['integer', 'null']
+          minimum: 1
+          maximum: 9007199254740991
+          description: Positive queue position while pending, or null when ready for pickup.
+      if:
+        properties:
+          status: { const: PENDING }
+      then:
+        properties:
+          queuePosition: { type: integer }
+      else:
+        properties:
+          queuePosition: { type: 'null' }
 
     Problem:
       type: object
@@ -408,8 +656,47 @@ components:
         detail:
           type: string
           example: "All physical copies of this book are currently checked out or reserved."
+        reasons:
+          type: array
+          description: Optional distinct recognized member eligibility reasons.
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [LOAN_LIMIT_REACHED, UNPAID_FINES, OVERDUE_LOANS]
 
   responses:
+    AuthenticationRequired:
+      description: Valid bearer authentication is required.
+      headers:
+        WWW-Authenticate:
+          schema:
+            const: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+            properties:
+              status: { const: 401 }
+              code: { const: AUTHENTICATION_REQUIRED }
+    ForbiddenRole:
+      description: The verified user lacks the required role.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+            properties:
+              status: { const: 403 }
+              code: { const: FORBIDDEN_ROLE }
+    ProtectedInternalServerError:
+      description: An unexpected error occurred while processing the operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+            properties:
+              status: { const: 500 }
+              code: { const: INTERNAL_ERROR }
     BadRequest:
       description: Invalid query parameters or malformed request payload
       content:

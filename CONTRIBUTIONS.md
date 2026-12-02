@@ -10,6 +10,31 @@
 
 ---
 
+# SPRINT 3 DELIVERABLES & CONTRIBUTIONS
+
+## Ozan Kenan Güngör
+* **GitHub Username:** [@ozankenangungor](https://github.com/ozankenangungor)
+* **Assigned Role:** **Implementation & Integration Engineer**
+* **Status:** Individual implementation published for team review; merge, production integration, and story acceptance pending.
+
+### Responsibilities & Deliverables (Sprint 3)
+* **US-07 — Checkout (#28, 8 SP):** Implemented barcode-based checkout, delegated eligibility and due-date checks, copy-state transitions, reservation fulfillment, and transaction-scoped auditing.
+* **US-09 — Check-in (#30, 5 SP):** Implemented return orchestration, assessed-fine validation, reservation allocation, copy-state transitions, and transaction-scoped auditing.
+* **US-17 — Member dashboard (#38, 5 SP):** Implemented member-scoped loans, due dates, overdue indicators, active reservations, unpaid fines, and a separate accrued-fine preview.
+* **API and UI integration:** Added opt-in protected HTTP handlers and browser pages, aligned the three operations in OpenAPI 3.1, and documented proposed circulation architecture changes.
+* **Verification:** 57 automated tests passed locally, with zero failures or skips. Coverage of eight backend source files was 99.02% lines, 97.43% branches, and 95.08% functions. Browser JavaScript, server.js, and shared production services are excluded; protected browser responses were tested with fixtures. OpenAPI lint passed with five pre-existing warnings.
+
+### Evidence Links
+* [PR #64 — Sprint 3 checkout, check-in, and member dashboard](https://github.com/seng321-team21/University_Library_Management_System/pull/64)
+* Issues: [#28](https://github.com/seng321-team21/University_Library_Management_System/issues/28), [#30](https://github.com/seng321-team21/University_Library_Management_System/issues/30), [#38](https://github.com/seng321-team21/University_Library_Management_System/issues/38).
+* Implementation commits: [396a70c](https://github.com/seng321-team21/University_Library_Management_System/commit/396a70cd625667d74c376059191483f92760b1f3), [e8a3b36](https://github.com/seng321-team21/University_Library_Management_System/commit/e8a3b36d2f654a933664735d979c96f5da7f11ff), [d10977e](https://github.com/seng321-team21/University_Library_Management_System/commit/d10977e3164d179592f48dee4d2b05daeb6a8a9a), [4c505a4](https://github.com/seng321-team21/University_Library_Management_System/commit/4c505a408b5668ee7d18e32bf6ad458c183b704a), [e8463f9](https://github.com/seng321-team21/University_Library_Management_System/commit/e8463f9b41f1d96f862460786bb1be71e6676e27), [39e080e](https://github.com/seng321-team21/University_Library_Management_System/commit/39e080ea04483dc2246d3442f6654b951321e1ba), [4ca5baa](https://github.com/seng321-team21/University_Library_Management_System/commit/4ca5baa4d86d741ff51c77943c19b31a7244d9ae), [9886283](https://github.com/seng321-team21/University_Library_Management_System/commit/988628359d33880a511338ae0896c948f7243498).
+* [OpenAPI validation — successful GitHub Actions run for 9886283](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643).
+
+### Remaining Integration
+The default server keeps the protected routes inactive pending shared authentication, transactional persistence and durable auditing, eligibility, reservation allocation, fine calculation, and member-scoped data reads. Loan policy and the proposed contract alignment require team agreement. The three story issues remain open; this contribution is not a completed MVP or production acceptance report.
+
+---
+
 # SPRINT 2 DELIVERABLES & CONTRIBUTIONS
 
 ---

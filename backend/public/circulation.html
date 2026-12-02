@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniLib - Circulation Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>UniLib</h1>
+    <p>Circulation desk</p>
+  </header>
+
+  <main>
+    <noscript><p>Enable JavaScript to use the circulation desk.</p></noscript>
+    <article class="circulation-panel">
+      <h2>Checkout</h2>
+      <form id="checkout" class="circulation-form" method="post" autocomplete="off">
+        <label>Copy barcode <input name="barcode" required></label>
+        <label>Borrower ID <input name="borrowerId" required></label>
+        <button type="submit" disabled>Check out</button>
+      </form>
+      <p id="checkout-status" class="circulation-message" role="status"></p>
+    </article>
+
+    <article class="circulation-panel">
+      <h2>Check-in</h2>
+      <form id="checkin" class="circulation-form return-form" method="post" autocomplete="off">
+        <label>Loan ID <input name="loanId" required></label>
+        <button type="submit" disabled>Check in</button>
+      </form>
+      <p id="checkin-status" class="circulation-message" role="status"></p>
+    </article>
+  </main>
+
+  <script src="/circulation.js" type="module"></script>
+</body>
+</html>

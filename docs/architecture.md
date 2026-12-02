@@ -23,7 +23,7 @@ The architecture is directly shaped by four fundamental quality drivers derived 
 
 1. **High Concurrency & Zero Inventory Drift (Data Consistency):** University libraries experience sudden demand surges during exam periods and syllabus distribution weeks. When multiple students simultaneously attempt to place a reservation hold on the last remaining copy of a textbook, the system must guarantee atomic serialized execution without race conditions or double allocations (NFR-01, NFR-02).
 2. **Modularity & Low Coupling (Clean Layered Architecture):** The system isolates presentation, business domain rules (eligibility, fine computation, queuing), and data persistence layers to enable independent unit testing and high test coverage (exceeding the course requirement of $\ge 50\%$).
-3. **API-First & OpenAPI Alignment:** All internal and client-facing interfaces strictly adhere to the established OpenAPI 3.0 contract (`openapi.yaml`), ensuring smooth handoff between frontend UI components and backend services.
+3. **API-First & OpenAPI Alignment:** All internal and client-facing interfaces strictly adhere to the established OpenAPI contract (`openapi.yaml`), ensuring smooth handoff between frontend UI components and backend services.
 4. **Containerized Portability (Single-Command Docker Deployment):** The complete runtime topology (Frontend, API backend, PostgreSQL database, and cache) must start deterministically via a single `docker compose up` command.
 
 ---
@@ -98,13 +98,14 @@ flowchart TD
 
 ### 2.3 C4 Level 3: Component Diagram (Backend API Internals)
 The Component diagram inspects the internal modular architecture of the **UniLib Core Backend API**, adhering to a Clean / Layered Architecture style.
+The checkout and return paths reflect the proposed Sprint 3 alignment in section 3.3.
 
 ```mermaid
 flowchart TD
     subgraph Presentation_Layer["1. Presentation Layer (API Controllers)"]
         AuthController["🔐 AuthController<br/>POST /api/auth/login<br/>POST /api/auth/refresh"]
         CatalogController["📚 CatalogController<br/>GET /api/books<br/>GET /api/books/{id}<br/>POST /api/books (Librarian)"]
-        CirculationController["🔄 CirculationController<br/>POST /api/loans/checkout<br/>POST /api/loans/checkin<br/>POST /api/loans/{id}/renew"]
+        CirculationController["🔄 CirculationController<br/>POST /api/v1/loans/checkout<br/>PUT /api/v1/loans/{loanId}/return<br/>POST /api/loans/{id}/renew"]
         ReservationController["⏳ ReservationController<br/>POST /api/reservations<br/>DELETE /api/reservations/{id}<br/>GET /api/reservations/queue"]
         FineController["💰 FineController<br/>GET /api/fines<br/>POST /api/fines/{id}/settle"]
     end
@@ -375,7 +376,9 @@ sequenceDiagram
 ---
 
 ### 3.3 Sequence Diagram 2: Librarian Circulation Checkout & Return Workflow
-This sequence details the physical handover process at the circulation desk, verifying patron eligibility, barcode scanning, loan creation, and automated fine calculation upon return.
+This sequence shows the proposed Sprint 3 alignment with [the OpenAPI contract](openapi.yaml), pending team review. Checkout uses a physical copy barcode and borrower ID. Check-in uses the loan ID. Both operations require a verified librarian. The production flow depends on shared authentication, transactional persistence and audit storage, eligibility, reservation allocation, and fine assessment under the existing ADRs.
+
+The loan policy supplies the due date. The Sprint 2 acceptance plan (AT-07-01) uses 14 days and the original architecture sequence used 15 days. The Product Owner still needs to confirm the duration and the proposed per-member loan limits. US-08 still needs structured eligibility counts and amounts for the checkout UI and coordination for durable blocked-attempt auditing.
 
 ```mermaid
 sequenceDiagram
@@ -384,51 +387,36 @@ sequenceDiagram
     participant UI as 💻 Staff Circulation UI
     participant CircAPI as 🔄 CirculationController
     participant CircService as 📋 CirculationService
+    participant Eligibility as Eligibility Service
+    participant Reservations as Reservation Service
     participant FineService as ⚖️ FineCalculator
-    participant DB as 🗄️ PostgreSQL Database
+    participant DB as 🗄️ Transactional Persistence
 
-    Staff->>UI: Scans Patron Barcode (studentId: 240201024)
-    UI->>CircAPI: GET /api/users/eligibility?studentId=240201024
-    CircAPI->>DB: Check active loans count & unpaid fines balance
-    DB-->>CircAPI: { eligible: true, activeLoans: 2, unpaidFines: 0.00 }
-    CircAPI-->>UI: Displays Patron Status: ELIGIBLE (Green badge)
-
-    Staff->>UI: Scans Book Copy Barcode ("BC-98741")
-    UI->>CircAPI: POST /api/loans/checkout { patronId, barcode: "BC-98741" }
-    CircAPI->>CircService: processCheckout(patronId, barcode)
-    
-    critical Atomic Loan Transaction
-        CircService->>DB: SELECT * FROM book_copies WHERE barcode='BC-98741' FOR UPDATE
-        DB-->>CircService: Copy status = 'AVAILABLE'
-        CircService->>DB: UPDATE book_copies SET status='ON_LOAN' WHERE barcode='BC-98741'
-        CircService->>DB: UPDATE books SET available_copies = available_copies - 1 WHERE id=copy.book_id
-        CircService->>DB: INSERT INTO loans (user_id, copy_id, checkout_date, due_date, status) VALUES (..., now(), now()+15days, 'ACTIVE')
+    Staff->>UI: Enters borrower ID and scans the physical copy barcode
+    UI->>CircAPI: POST /api/v1/loans/checkout { barcode, borrowerId } with Bearer JWT
+    CircAPI->>CircService: Check out using verified librarian ID
+    critical Checkout transaction for an eligible borrower and an available or matching held copy
+        CircService->>DB: Find copy and borrower, and protect their state through commit
+        CircService->>Eligibility: Check borrower eligibility within the transaction
+        CircService->>CircService: Resolve due date from the server loan policy
+        CircService->>DB: Create ACTIVE loan, set copy ON_LOAN, fulfill any matching hold, and record checkout audit
     end
-    
-    CircService-->>CircAPI: Loan created (id: LN-101, dueDate: 2026-12-07)
-    CircAPI-->>UI: 201 Created (Receipt generated)
-    UI->>Staff: Beep confirmation & due date stamp displayed
+    CircAPI-->>UI: 201 Created { loan, copyStatus }
+    UI-->>Staff: Shows confirmation and due date
 
-    note over Staff, DB: --- 18 Days Later: Student Returns Book (3 Days Overdue) ---
-
-    Staff->>UI: Scans Returned Book Barcode ("BC-98741")
-    UI->>CircAPI: POST /api/loans/checkin { barcode: "BC-98741" }
-    CircAPI->>CircService: processReturn(barcode)
-    
-    CircService->>DB: SELECT * FROM loans WHERE copy_id=copy.id AND status='ACTIVE'
-    DB-->>CircService: Loan LN-101 (Due 3 days ago)
-    
-    CircService->>FineService: calculateFine(LN-101, returnTimestamp)
-    FineService-->>CircService: Assessed Fine = 3 days * 5.00 TL = 15.00 TL
-    
-    CircService->>DB: INSERT INTO fines (loan_id, user_id, amount, status) VALUES (LN-101, user_id, 15.00, 'UNPAID')
-    CircService->>DB: UPDATE loans SET status='RETURNED', return_date=now() WHERE id=LN-101
-    CircService->>DB: UPDATE book_copies SET status='AVAILABLE' WHERE id=copy.id
-    CircService->>DB: UPDATE books SET available_copies = available_copies + 1 WHERE id=copy.book_id
-    
-    CircService-->>CircAPI: Return completed with fine assessed (15.00 TL)
-    CircAPI-->>UI: 200 OK { status: "RETURNED", fineAmount: 15.00, message: "Book received; 15 TL fine logged" }
-    UI->>Staff: Prompt: "Book returned. 15 TL overdue fine added to patron account."
+    Staff->>UI: Enters the loan ID for a returned copy
+    UI->>CircAPI: PUT /api/v1/loans/{loanId}/return with Bearer JWT
+    CircAPI->>CircService: Check in using verified librarian ID
+    critical Check-in transaction for an open loan and its on-loan copy
+        CircService->>DB: Find loan and copy, and protect their state through commit
+        CircService->>FineService: Assess any fine within the transaction
+        FineService-->>CircService: Assessed fine in integer kuruş or null
+        CircService->>DB: Mark the loan RETURNED
+        CircService->>Reservations: Allocate the returned copy within the transaction
+        CircService->>DB: Set copy RESERVED or AVAILABLE and record return audit
+    end
+    CircAPI-->>UI: 200 OK { loan, copyStatus, fine }
+    UI-->>Staff: Shows the returned loan, copy status, and any fine
 ```
 
 ---
@@ -604,6 +592,8 @@ erDiagram
 * **Context:** Frontend (React) and backend development must proceed concurrently without integration friction.
 * **Decision:** The `openapi.yaml` specification authored in Sprint 1 is the single source of truth. All DTO schemas, request payloads, and HTTP status codes (`200`, `201`, `400`, `404`, `409 Conflict`) strictly match the contract.
 * **Consequences:** Prevents integration mismatches; enables automated API validation using Postman/Newman and Swagger UI during Sprint 2 and Sprint 3 testing.
+
+The repository contract currently declares OpenAPI 3.1.0.
 
 ---
 
