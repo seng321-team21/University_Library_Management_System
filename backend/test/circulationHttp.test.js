@@ -255,3 +255,28 @@ test('an unexpected policy failure returns a generic Problem and creates no loan
   assert.deepEqual(body, { title: 'Internal Server Error', status: 500, code: 'INTERNAL_ERROR', detail: 'Unexpected internal system error.' });
   assert.equal(state.loan, null);
 });
+
+test('the circulation and dashboard pages and their resources are served without API wiring', async (t) => {
+  const request = await startApi(t);
+
+  for (const [page, script] of [['circulation', 'circulation.js'], ['dashboard', 'dashboard.js']]) {
+    const response = await request(`/${page}.html`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/html/);
+    const html = await response.text();
+    assert.ok(html.includes(`src="/${script}"`));
+    assert.ok(html.includes('href="/styles.css"'));
+  }
+
+  for (const script of ['circulation.js', 'dashboard.js', 'circulationUi.js']) {
+    const response = await request(`/${script}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/javascript/);
+    await response.text();
+  }
+
+  const styles = await request('/styles.css');
+  assert.equal(styles.status, 200);
+  assert.match(styles.headers.get('content-type'), /^text\/css/);
+  await styles.text();
+});

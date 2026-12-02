@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniLib - Member Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>UniLib</h1>
+    <p>Member dashboard</p>
+  </header>
+
+  <main>
+    <noscript><p>Enable JavaScript to load your dashboard.</p></noscript>
+    <p id="dashboard-status" class="circulation-message" role="status"></p>
+    <div id="dashboard" hidden>
+      <article class="circulation-panel">
+        <h2 id="loans-heading">Current loans</h2>
+        <p id="empty-loans" hidden>No current loans.</p>
+        <table id="loan-table" aria-labelledby="loans-heading" hidden>
+          <thead><tr><th scope="col">Book</th><th scope="col">Due (Istanbul time)</th><th scope="col">Status</th></tr></thead>
+          <tbody id="loan-rows"></tbody>
+        </table>
+      </article>
+
+      <article class="circulation-panel">
+        <h2 id="reservations-heading">Active reservations</h2>
+        <p id="empty-reservations" hidden>No active reservations.</p>
+        <table id="reservation-table" aria-labelledby="reservations-heading" hidden>
+          <thead><tr><th scope="col">Book</th><th scope="col">Status</th><th scope="col">Queue position</th></tr></thead>
+          <tbody id="reservation-rows"></tbody>
+        </table>
+      </article>
+
+      <article class="circulation-panel">
+        <h2>Fines</h2>
+        <dl class="summary dashboard-summary">
+          <div><dt>Assessed unpaid fines</dt><dd id="unpaid-fines"></dd></div>
+          <div><dt>Accrued fine preview (estimate)</dt><dd id="fine-preview"></dd></div>
+        </dl>
+      </article>
+    </div>
+  </main>
+
+  <script src="/dashboard.js" type="module"></script>
+</body>
+</html>
