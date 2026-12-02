@@ -19,6 +19,7 @@ function fixture({
   reservation = null,
   checkEligibility = () => ({ eligible: true }),
   getDueDate = () => DUE_DATE,
+  onCreateLoan,
   fulfillmentError,
 } = {}) {
   const repository = new BookRepository({
@@ -40,6 +41,7 @@ function fixture({
         findPickupReservationForCopy: (barcode) => barcode === copy.barcode ? draft.reservation : null,
         checkEligibility,
         createLoan: (record) => {
+          onCreateLoan?.();
           const created = { id: `LN-${draft.loans.length + 1}`, ...record };
           draft.loans.push(created);
           return created;
@@ -186,13 +188,25 @@ test('overlapping checkout requests for the same barcode create only one loan wi
   assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.ON_LOAN);
 });
 
-test('a missing due date leaves the copy available and creates no loan', async () => {
-  const desk = fixture({ getDueDate: () => undefined });
+test('an invalid or non-future policy due date is rejected before loan creation', async () => {
+  const invalidDueDates = [
+    undefined,
+    DUE_DATE.toISOString(),
+    new Date(NaN),
+    new Date(CHECKOUT_DATE.getTime()),
+    new Date(CHECKOUT_DATE.getTime() - 1),
+  ];
 
-  await assert.rejects(desk.checkout(), /did not provide a due date/);
+  for (const dueDate of invalidDueDates) {
+    const desk = fixture({
+      getDueDate: () => dueDate,
+      onCreateLoan: () => assert.fail('Checkout attempted to create a loan with an invalid due date'),
+    });
 
-  assert.equal(desk.loans.length, 0);
-  assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.AVAILABLE);
+    await assert.rejects(desk.checkout(), /must provide a valid due date after checkout/);
+    assert.equal(desk.loans.length, 0);
+    assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.AVAILABLE);
+  }
 });
 
 test('a reservation write failure rolls back the staged loan, copy status, and reservation', async () => {

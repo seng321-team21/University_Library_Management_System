@@ -46,7 +46,9 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
     }
 
     const dueDate = await getDueDate(borrower, checkoutDate);
-    if (dueDate == null) throw new Error('The loan policy did not provide a due date.');
+    if (!(dueDate instanceof Date) || !(dueDate.getTime() > checkoutDate.getTime())) {
+      throw new TypeError('The loan policy must provide a valid due date after checkout.');
+    }
 
     const loan = await transaction.createLoan({
       barcode: copy.barcode,
