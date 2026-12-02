@@ -1,6 +1,6 @@
 import { CopyStatus } from '../catalog/bookRepository.js';
 
-class CheckoutError extends Error {
+export class CheckoutError extends Error {
   constructor(code, message, reasons) {
     super(message);
     this.name = 'CheckoutError';
@@ -42,8 +42,10 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
 
     const checkoutDate = now();
     const eligibility = await transaction.checkEligibility(borrower, checkoutDate);
-    if (eligibility.eligible !== true) {
-      throw new CheckoutError('MEMBER_INELIGIBLE', 'This member is ineligible for checkout.', eligibility.reasons);
+    const reasons = eligibility?.reasons;
+    const hasNoReasons = reasons === undefined || (Array.isArray(reasons) && reasons.length === 0);
+    if (eligibility?.eligible !== true || !hasNoReasons) {
+      throw new CheckoutError('MEMBER_INELIGIBLE', 'This member is ineligible for checkout.', reasons);
     }
 
     const dueDate = await getDueDate(borrower, checkoutDate);

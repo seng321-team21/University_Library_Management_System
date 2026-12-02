@@ -20,7 +20,7 @@ const LOAN = {
 };
 const OTHER_LOAN = { ...LOAN, id: 'LN-2', barcode: 'CP-2', borrowerId: 'MEMBER-2' };
 const OVERDUE_LOAN = { ...LOAN, status: 'OVERDUE', dueDate: new Date('2026-12-01T20:59:59Z') };
-const FINE = { id: 'FINE-1', loanId: LOAN_ID, amountKurus: 1500, status: 'UNPAID' };
+const FINE = { id: 'FINE-1', loanId: LOAN_ID, amountKurus: 1500, status: 'UNPAID', chargeableDays: 3, dailyRateKurus: 500 };
 const RESERVATION = { id: 'RSV-1', borrowerId: 'MEMBER-3', status: 'CONFIRMED' };
 
 function fixture({
@@ -185,12 +185,27 @@ test('an invalid fine result prevents the return and discards a fine staged by t
     1500,
     Object.assign([], { amountKurus: 1500 }),
     {},
-    ...['1500', -1, 1.5, Number.MAX_SAFE_INTEGER + 1].map((amountKurus) => ({ ...FINE, amountKurus })),
+    { amountKurus: 1500 },
+    { ...FINE, id: ' ' },
+    { ...FINE, status: 'PAID' },
+    { ...FINE, chargeableDays: undefined },
+    { ...FINE, dailyRateKurus: 1.5 },
+    { ...FINE, amountKurus: 0, chargeableDays: 0 },
+    { ...FINE, amountKurus: 500, chargeableDays: 0 },
+    { ...FINE, dailyRateKurus: 0 },
+    { ...FINE, amountKurus: 1499 },
+    { ...FINE, amountKurus: Number.MAX_SAFE_INTEGER, chargeableDays: 2, dailyRateKurus: Number.MAX_SAFE_INTEGER },
+    ...['1500', -1, 0, 1.5, Number.MAX_SAFE_INTEGER + 1].map((amountKurus) => ({ ...FINE, amountKurus })),
   ];
   for (const result of invalidFines) {
-    const desk = fixture({ loan: OVERDUE_LOAN, fine: FINE, getFineResult: () => result, reservation: RESERVATION });
+    const desk = fixture({
+      loan: OVERDUE_LOAN,
+      fine: result ?? FINE,
+      getFineResult: () => result,
+      reservation: RESERVATION,
+    });
 
-    await assert.rejects(desk.checkin(), /fine must be null or a record with a non-negative safe integer amount/);
+    await assert.rejects(desk.checkin(), /fine must be null or an unpaid assessment/);
 
     assert.deepEqual(desk.state, { loans: [OTHER_LOAN, OVERDUE_LOAN], fines: [], allocations: [], audit: [] });
     assert.equal(desk.getBookDetail().copies[0].status, CopyStatus.ON_LOAN);

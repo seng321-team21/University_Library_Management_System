@@ -7,7 +7,7 @@ import { BookRepository, CopyStatus } from '../src/catalog/bookRepository.js';
 const CHECKOUT = '/api/v1/loans/checkout';
 const RETURN = '/api/v1/loans/LN-1/return';
 const DASHBOARD = '/api/v1/me/dashboard';
-const INPUT = { barcode: 'CP-1042-01', borrowerId: 'MEMBER-1' };
+const INPUT = { barcode: 'CP-1042-01', borrowerId: 'STU-2023001' };
 const CHECKED_OUT_AT = new Date('2026-12-02T10:00:00Z');
 const DUE_DATE = new Date('2026-12-22T20:59:59Z');
 const RETURNED_AT = new Date('2026-12-24T10:00:00Z');
@@ -32,13 +32,13 @@ async function startApi(t, circulation) {
   };
 }
 
-function fixture({ fine = null, eligibility = { eligible: true } } = {}) {
+function fixture({ fine = null, checkEligibility = () => ({ eligible: true }), reservation = null } = {}) {
   const copy = { barcode: INPUT.barcode, bookId: 'BK-1042', status: CopyStatus.AVAILABLE };
   const state = { loan: null, transactions: 0, fineCalls: 0, audit: [], checkoutAudit: [], dashboardReads: [] };
   const transaction = {
     findCopyByBarcode: (barcode) => barcode === copy.barcode ? copy : null,
     findBorrower: (id) => id === STUDENT.id ? { id } : null,
-    checkEligibility: () => eligibility,
+    checkEligibility,
     createLoan(record) {
       state.loan = { id: 'LN-1', ...record };
       return state.loan;
@@ -54,7 +54,7 @@ function fixture({ fine = null, eligibility = { eligible: true } } = {}) {
       state.loan = { ...state.loan, status: 'RETURNED', returnedAt };
       return state.loan;
     },
-    allocateReturnedCopy: () => null,
+    allocateReturnedCopy: () => reservation,
     recordReturnAudit: (entry) => state.audit.push(entry),
   };
   const withTransaction = (work) => {
@@ -79,12 +79,15 @@ function fixture({ fine = null, eligibility = { eligible: true } } = {}) {
     dashboard: {
       now: () => RETURNED_AT,
       listMemberLoans: (id) => recordRead(id, [{ id: `LOAN-${id}`, bookId: 'BK-1', borrowerId: id, status: 'ACTIVE', dueDate: DUE_DATE }]),
-      listMemberReservations: (id) => recordRead(id, [{ id: `RESERVATION-${id}`, bookId: 'BK-2', borrowerId: id, status: 'PENDING', queuePosition: 2 }]),
+      listMemberReservations: (id) => recordRead(id, [
+        { id: `RESERVATION-${id}`, bookId: 'BK-2', borrowerId: id, status: 'PENDING', queuePosition: 2 },
+        { id: `HOLD-${id}`, bookId: 'BK-3', borrowerId: id, status: 'CONFIRMED', queuePosition: 4 },
+      ]),
       listMemberFines: (id) => recordRead(id, [{ memberId: id, status: 'UNPAID', amountKurus: 300 }]),
       previewAccruedFineKurus: (id) => recordRead(id, 100),
     },
   };
-  return { circulation, state };
+  return { circulation, state, copy };
 }
 
 function checkoutRequest(body = JSON.stringify(INPUT)) {
@@ -128,8 +131,19 @@ test('checkout rejects malformed, incomplete, oversized, or client-controlled po
   const { circulation, state } = fixture();
   const request = await startApi(t, circulation);
 
-  for (const body of ['{', '{}', '{"barcode":" ","borrowerId":3}', JSON.stringify({ ...INPUT, staffId: 'LIB-OTHER' }),
-    JSON.stringify({ ...INPUT, dueDate: DUE_DATE }), JSON.stringify({ ...INPUT, barcode: 'x'.repeat(5000) })]) {
+  const invalidInputs = [
+    {},
+    { barcode: INPUT.barcode },
+    { borrowerId: INPUT.borrowerId },
+    { ...INPUT, barcode: '' },
+    { ...INPUT, borrowerId: ' \t' },
+    { ...INPUT, borrowerId: 3 },
+    { ...INPUT, bookId: 'BK-1042' },
+    { ...INPUT, staffId: 'LIB-OTHER' },
+    { ...INPUT, dueDate: DUE_DATE },
+    { ...INPUT, barcode: 'x'.repeat(5000) },
+  ];
+  for (const body of ['{', ...invalidInputs.map((input) => JSON.stringify(input))]) {
     await assertProblem(await request(CHECKOUT, checkoutRequest(body)), 400, 'INVALID_CHECKOUT');
   }
   const nonJson = { ...checkoutRequest(), headers: { 'Content-Type': 'text/plain' } };
@@ -137,35 +151,85 @@ test('checkout rejects malformed, incomplete, oversized, or client-controlled po
   assert.equal(state.transactions, 0);
 });
 
-test('checkout maps lookup and eligibility failures to Problems with safe reason codes', async (t) => {
-  const { circulation, state } = fixture({ eligibility: { eligible: false, reasons: ['UNPAID_FINES', 'OVERDUE_LOANS', 'internal detail'] } });
+test('checkout distinguishes unknown copies and borrowers', async (t) => {
+  const { circulation, state } = fixture();
   const request = await startApi(t, circulation);
 
   await assertProblem(await request(CHECKOUT, checkoutRequest(JSON.stringify({ ...INPUT, barcode: 'UNKNOWN' }))), 404, 'COPY_NOT_FOUND');
   await assertProblem(await request(CHECKOUT, checkoutRequest(JSON.stringify({ ...INPUT, borrowerId: 'UNKNOWN' }))), 404, 'BORROWER_NOT_FOUND');
-  const body = await assertProblem(await request(CHECKOUT, checkoutRequest()), 403, 'MEMBER_INELIGIBLE');
-  assert.deepEqual(body.reasons, ['UNPAID_FINES', 'OVERDUE_LOANS']);
   assert.equal(state.loan, null);
 });
 
+test('checkout exposes only distinct recognized eligibility reasons in presentation order', async (t) => {
+  const limit = 'LOAN_LIMIT_REACHED';
+  const fines = 'UNPAID_FINES';
+  const overdue = 'OVERDUE_LOANS';
+  const cases = [
+    { reasons: [limit], code: limit },
+    { reasons: [fines], code: fines },
+    { reasons: [overdue], code: overdue },
+    { reasons: [overdue, 'private member information', fines, limit, fines], code: limit, listed: [limit, fines, overdue] },
+    { reasons: [overdue, fines], code: fines, listed: [fines, overdue] },
+  ];
+
+  for (const { reasons, code, listed } of cases) {
+    const { circulation, state, copy } = fixture({ checkEligibility: () => ({ eligible: false, reasons }) });
+    const request = await startApi(t, circulation);
+    const body = await assertProblem(await request(CHECKOUT, checkoutRequest()), 403, code);
+    const expected = { title: 'Forbidden', status: 403, code, detail: 'This member is ineligible for checkout.' };
+    if (listed) expected.reasons = listed;
+    assert.deepEqual(body, expected);
+    assert.equal(state.loan, null);
+    assert.equal(copy.status, CopyStatus.AVAILABLE);
+    assert.deepEqual(state.checkoutAudit, []);
+  }
+});
+
+test('checkout fails closed on incomplete or malformed eligibility data', async (t) => {
+  const cases = [
+    undefined,
+    null,
+    { eligible: 'true' },
+    { eligible: false },
+    { eligible: false, reasons: [] },
+    { eligible: false, reasons: 'OVERDUE_LOANS' },
+    { eligible: false, reasons: ['private member information', { code: 'UNPAID_FINES' }] },
+    { eligible: true, reasons: null },
+    { eligible: true, reasons: ['unrecognized block'] },
+  ];
+
+  for (const eligibility of cases) {
+    const { circulation, state, copy } = fixture({ checkEligibility: () => eligibility });
+    const request = await startApi(t, circulation);
+    const body = await assertProblem(await request(CHECKOUT, checkoutRequest()), 403, 'MEMBER_INELIGIBLE');
+    assert.deepEqual(body, {
+      title: 'Forbidden', status: 403, code: 'MEMBER_INELIGIBLE', detail: 'This member is ineligible for checkout.',
+    });
+    assert.equal(state.loan, null);
+    assert.equal(copy.status, CopyStatus.AVAILABLE);
+    assert.deepEqual(state.checkoutAudit, []);
+  }
+});
+
 test('check-in maps missing and repeat returns and returns the assessed fine only once', async (t) => {
-  const { circulation, state } = fixture({ fine: FINE });
+  const { circulation, state } = fixture({ fine: { ...FINE, loanId: 'LN-1', memberId: STUDENT.id, createdAt: RETURNED_AT } });
   const request = await startApi(t, circulation);
   const options = { method: 'PUT', token: 'librarian-test-token' };
 
   await assertProblem(await request('/api/v1/loans/LN%2F1/return', options), 400, 'INVALID_LOAN_ID');
   await assertProblem(await request('/api/v1/loans/%ZZ/return', options), 400, 'INVALID_LOAN_ID');
   await assertProblem(await request(RETURN, options), 404, 'LOAN_NOT_FOUND');
-  assert.equal((await request(CHECKOUT, checkoutRequest())).status, 201);
+  const checkout = await request(CHECKOUT, checkoutRequest());
+  assert.equal(checkout.status, 201);
+  const { loan } = await checkout.json();
 
   const response = await request(RETURN, options);
   assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.loan.id, 'LN-1');
-  assert.equal(body.loan.status, 'RETURNED');
-  assert.equal(body.loan.returnedAt, RETURNED_AT.toISOString());
-  assert.equal(body.copyStatus, CopyStatus.AVAILABLE);
-  assert.deepEqual(body.fine, FINE);
+  assert.deepEqual(await response.json(), {
+    loan: { ...loan, status: 'RETURNED', returnedAt: RETURNED_AT.toISOString() },
+    copyStatus: CopyStatus.AVAILABLE,
+    fine: FINE,
+  });
 
   await assertProblem(await request(RETURN, options), 409, 'LOAN_ALREADY_RETURNED');
   assert.equal(state.fineCalls, 1);
@@ -173,14 +237,22 @@ test('check-in maps missing and repeat returns and returns the assessed fine onl
   assert.equal(state.audit[0].librarianId, LIBRARIAN.id);
 });
 
-test('check-in represents no fine as null', async (t) => {
-  const { circulation } = fixture();
+test('check-in represents no fine as null and reports a copy held for pickup as reserved', async (t) => {
+  const { circulation } = fixture({ reservation: { id: 'RSV-1' } });
+  const returnedAt = new Date('2026-12-15T10:00:00Z');
+  circulation.checkin.now = () => returnedAt;
   const request = await startApi(t, circulation);
 
-  assert.equal((await request(CHECKOUT, checkoutRequest())).status, 201);
+  const checkout = await request(CHECKOUT, checkoutRequest());
+  assert.equal(checkout.status, 201);
+  const { loan } = await checkout.json();
   const response = await request(RETURN, { method: 'PUT', token: 'librarian-test-token' });
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).fine, null);
+  assert.deepEqual(await response.json(), {
+    loan: { ...loan, status: 'RETURNED', returnedAt: returnedAt.toISOString() },
+    copyStatus: CopyStatus.RESERVED,
+    fine: null,
+  });
 });
 
 test('student and academic staff dashboards use only the verified member ID and prevent caching private data', async (t) => {
@@ -198,7 +270,10 @@ test('student and academic staff dashboards use only the verified member ID and 
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), {
       currentLoans: [{ id: `LOAN-${id}`, bookId: 'BK-1', dueDate: DUE_DATE.toISOString(), overdue: true }],
-      activeReservations: [{ id: `RESERVATION-${id}`, bookId: 'BK-2', status: 'PENDING', queuePosition: 2 }],
+      activeReservations: [
+        { id: `RESERVATION-${id}`, bookId: 'BK-2', status: 'PENDING', queuePosition: 2 },
+        { id: `HOLD-${id}`, bookId: 'BK-3', status: 'CONFIRMED', queuePosition: null },
+      ],
       totalUnpaidFineKurus: 300,
       accruedFinePreviewKurus: 100,
     });
@@ -223,9 +298,11 @@ test('missing or invalid identity and wrong roles never enter circulation or das
   await assertProblem(await request(DASHBOARD, { token: 'librarian-test-token' }), 403, 'FORBIDDEN_ROLE');
   await assertProblem(await request(DASHBOARD, { token: 'admin-test-token' }), 403, 'FORBIDDEN_ROLE');
 
-  const wrongMethod = await request(CHECKOUT, { token: 'librarian-test-token' });
-  assert.equal(wrongMethod.headers.get('allow'), 'POST');
-  await assertProblem(wrongMethod, 405, 'METHOD_NOT_ALLOWED');
+  for (const [path, method, allowed] of [[CHECKOUT, 'GET', 'POST'], [RETURN, 'POST', 'PUT'], [DASHBOARD, 'PUT', 'GET']]) {
+    const wrongMethod = await request(path, { method });
+    assert.equal(wrongMethod.headers.get('allow'), allowed);
+    await assertProblem(wrongMethod, 405, 'METHOD_NOT_ALLOWED');
+  }
   assert.equal(state.transactions, 0);
   assert.deepEqual(state.dashboardReads, []);
 });
@@ -251,7 +328,9 @@ test('default and incomplete wiring leave the provisional routes inactive', asyn
 
 test('an unexpected policy failure returns a generic Problem and creates no loan', async (t) => {
   const { circulation, state } = fixture();
-  circulation.checkout.getDueDate = () => { throw new Error('private policy details'); };
+  circulation.checkout.getDueDate = () => {
+    throw Object.assign(new Error('private policy details'), { code: 'COPY_NOT_FOUND' });
+  };
   const request = await startApi(t, circulation);
 
   const body = await assertProblem(await request(CHECKOUT, checkoutRequest()), 500, 'INTERNAL_ERROR');

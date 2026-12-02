@@ -20,10 +20,9 @@ export async function requestJson(path, options) {
   if (!response.ok) {
     if (response.status === 401) throw new Error('Sign in to the library to continue.');
     if (body?.code === 'ROUTE_NOT_FOUND') throw new Error('This library service is currently unavailable.');
-    if (body?.code === 'MEMBER_INELIGIBLE') {
-      const messages = Array.isArray(body.reasons)
-        ? body.reasons.map((reason) => eligibilityMessages.get(reason)).filter(Boolean)
-        : [];
+    if (response.status === 403 && (eligibilityMessages.has(body?.code) || body?.code === 'MEMBER_INELIGIBLE')) {
+      const codes = Array.isArray(body.reasons) ? [body.code, ...body.reasons] : [body.code];
+      const messages = [...new Set(codes)].map((code) => eligibilityMessages.get(code)).filter(Boolean);
       throw new Error(messages.join(' ') || 'This member is ineligible for checkout.');
     }
     throw new Error(typeof body?.detail === 'string' && body.detail ? body.detail : 'The library service could not complete the request.');

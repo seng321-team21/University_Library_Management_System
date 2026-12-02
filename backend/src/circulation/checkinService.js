@@ -1,6 +1,6 @@
 import { CopyStatus } from '../catalog/bookRepository.js';
 
-class CheckinError extends Error {
+export class CheckinError extends Error {
   constructor(code, message) {
     super(message);
     this.name = 'CheckinError';
@@ -38,9 +38,13 @@ export async function checkinCopy(loanId, librarianId, { withTransaction, now = 
     const fine = await transaction.assessReturnFine(loan, returnedAt, librarianId);
     if (fine !== null && (
       typeof fine !== 'object' || Array.isArray(fine)
-      || !Number.isSafeInteger(fine.amountKurus) || fine.amountKurus < 0
+      || typeof fine.id !== 'string' || !fine.id.trim()
+      || fine.status !== 'UNPAID'
+      || [fine.amountKurus, fine.chargeableDays, fine.dailyRateKurus]
+        .some((value) => !Number.isSafeInteger(value) || value <= 0)
+      || fine.amountKurus !== fine.chargeableDays * fine.dailyRateKurus
     )) {
-      throw new TypeError('The fine must be null or a record with a non-negative safe integer amount in kuruş.');
+      throw new TypeError('The fine must be null or an unpaid assessment with positive safe integers and amount equal to days times rate.');
     }
     const returnedLoan = await transaction.markLoanReturned(loan.id, returnedAt);
     const reservation = await transaction.allocateReturnedCopy(copy, returnedAt, librarianId);

@@ -1,6 +1,6 @@
 import { CopyStatus } from '../catalog/bookRepository.js';
-import { checkoutCopy } from '../circulation/checkoutService.js';
-import { checkinCopy } from '../circulation/checkinService.js';
+import { checkoutCopy, CheckoutError } from '../circulation/checkoutService.js';
+import { checkinCopy, CheckinError } from '../circulation/checkinService.js';
 import { getMemberDashboard } from '../dashboard/dashboardService.js';
 import { sendJson, sendProblem } from './problem.js';
 
@@ -15,7 +15,8 @@ const SERVICE_PROBLEMS = new Map([
   ['LOAN_COPY_MISMATCH', [409, 'Conflict', 'The copy linked to this loan cannot be checked in.']],
   ['MEMBER_INELIGIBLE', [403, 'Forbidden', 'This member is ineligible for checkout.']],
 ]);
-const ELIGIBILITY_REASONS = new Set(['LOAN_LIMIT_REACHED', 'UNPAID_FINES', 'OVERDUE_LOANS']);
+// Display order also selects the primary code when multiple reasons apply.
+const ELIGIBILITY_REASONS = ['LOAN_LIMIT_REACHED', 'UNPAID_FINES', 'OVERDUE_LOANS'];
 
 function isIdentifier(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -128,13 +129,18 @@ export function createCirculationHandler({ authenticate, checkout, checkin, dash
         sendJson(res, 200, await getMemberDashboard(principal.id, dashboard));
       }
     } catch (error) {
-      const problem = SERVICE_PROBLEMS.get(error?.code);
+      const isServiceError = isCheckout ? error instanceof CheckoutError : returnMatch && error instanceof CheckinError;
+      const problem = isServiceError ? SERVICE_PROBLEMS.get(error.code) : undefined;
       if (problem) {
         const [status, title, detail] = problem;
-        const reasons = error.code === 'MEMBER_INELIGIBLE' && Array.isArray(error.reasons)
-          ? error.reasons.filter((reason) => ELIGIBILITY_REASONS.has(reason))
-          : undefined;
-        sendProblem(res, status, title, error.code, detail, reasons);
+        let { code } = error;
+        let reasons;
+        if (code === 'MEMBER_INELIGIBLE' && Array.isArray(error.reasons)) {
+          const recognized = ELIGIBILITY_REASONS.filter((reason) => error.reasons.includes(reason));
+          code = recognized[0] ?? code;
+          if (recognized.length > 1) reasons = recognized;
+        }
+        sendProblem(res, status, title, code, detail, reasons);
       } else {
         sendProblem(res, 500, 'Internal Server Error', 'INTERNAL_ERROR', 'Unexpected internal system error.');
       }
