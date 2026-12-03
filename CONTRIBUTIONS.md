@@ -104,12 +104,12 @@
 * **Assigned Role:** **Implementation & Integration Engineer**  
 
 ### Responsibilities & Deliverables (Sprint 2)
-* **UI/UX Prototypes & Figma Wireframes:** Designed interactive user interface prototypes for Student Catalog Search, Book Detail/Hold, and Librarian Circulation Desk.
-* **User-Flow Interaction Diagrams:** Designed step-by-step user-flow diagrams illustrating patron reservation journeys and librarian checkout/check-in workflows.
+* **UI/UX Prototypes & Figma Wireframes:** Interactive Student Catalog Search, Book Detail/Hold, and Librarian Circulation Desk prototypes are available in the UI/UX design package (Issue #59).
+* **User-Flow Interaction Diagrams:** The UI/UX design package includes patron reservation and librarian checkout/check-in workflows.
 * **API-to-UI Mapping:** Validated frontend UI state mappings against OpenAPI 3.0 schemas and resolved barcode scanner input field matching (`#28`, `#30`).
 
 ### Evidence Links
-* **UI/UX & User-Flow Documentation:** [`docs/sprint2/ui-ux-and-user-flows.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/sprint2/ui-ux-and-user-flows.md)
+* **UI/UX & User-Flow Documentation:** [`docs/ui-ux/README.md`](docs/ui-ux/README.md) — [Issue #59](https://github.com/seng321-team21/University_Library_Management_System/issues/59), [final Figma design](https://www.figma.com/design/H5C5FaLxKkoxEPIIUdqzv9?node-id=28-851). Teammate review pending.
 * **Assigned Stories:**
   * [#28: US-07 Check out a copy by barcode](https://github.com/seng321-team21/University_Library_Management_System/issues/28)
   * [#30: US-09 Check in a returned copy](https://github.com/seng321-team21/University_Library_Management_System/issues/30)
