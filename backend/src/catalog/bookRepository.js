@@ -15,6 +15,10 @@ export const CopyStatus = Object.freeze({
 
 const VALID_STATUSES = new Set(Object.values(CopyStatus));
 
+export function normalizeIsbn(isbn) {
+  return String(isbn ?? '').replace(/[\s-]/g, '').toUpperCase();
+}
+
 /**
  * In-memory catalog repository.
  *
@@ -66,5 +70,52 @@ export class BookRepository {
     return [...this.#copies.values()]
       .filter((copy) => copy.bookId === bookId)
       .map((copy) => ({ ...copy }));
+  }
+
+  // --- Catalog management (US-03, US-04) ---------------------------------
+
+  listBookIds() {
+    return [...this.#books.keys()];
+  }
+
+  /** Matches ISBNs regardless of hyphens, spaces or letter case ("978-0-13..." = "97801..."). */
+  findBookByIsbn(isbn) {
+    const key = normalizeIsbn(isbn);
+    for (const book of this.#books.values()) if (normalizeIsbn(book.isbn) === key) return { ...book };
+    return null;
+  }
+
+  findCopyByBarcode(barcode) {
+    const copy = this.#copies.get(barcode);
+    return copy ? { ...copy } : null;
+  }
+
+  hasBarcode(barcode) {
+    return this.#copies.has(barcode);
+  }
+
+  /** Replaces the stored record of an existing book. The id cannot change. */
+  replaceBook(id, book) {
+    if (!this.#books.has(id)) throw new Error(`Unknown book: ${id}`);
+    this.#books.set(id, { ...book, id });
+  }
+
+  updateCopy(barcode, fields) {
+    const copy = this.#copies.get(barcode);
+    if (!copy) throw new Error(`Unknown copy: ${barcode}`);
+    if (fields.status !== undefined && !VALID_STATUSES.has(fields.status)) {
+      throw new Error(`Invalid copy status: ${fields.status}`);
+    }
+    this.#copies.set(barcode, { ...copy, ...fields, barcode, bookId: copy.bookId });
+  }
+
+  removeCopy(barcode) {
+    return this.#copies.delete(barcode);
+  }
+
+  /** Removes a book together with all of its copies. */
+  removeBook(id) {
+    for (const [barcode, copy] of this.#copies) if (copy.bookId === id) this.#copies.delete(barcode);
+    return this.#books.delete(id);
   }
 }
