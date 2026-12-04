@@ -4,6 +4,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
+import { CatalogAdminService } from './catalog/catalogAdminService.js';
+import { createCatalogAdminHandler } from './http/catalogAdminHttp.js';
 import { sendJson, sendProblem } from './http/problem.js';
 
 const API_PREFIX = '/api/v1';
@@ -28,18 +30,26 @@ async function serveStatic(res, pathname) {
 /**
  * Builds the UniLib HTTP server.
  * US-06 endpoint: GET /api/v1/books/{bookId}
+ * US-03/US-04 catalog management endpoints are active only when `catalogAdmin`
+ * supplies an `authenticate(req)` function (see src/http/catalogAdminHttp.js).
  */
-export function createApp({ repository }) {
+export function createApp({ repository, catalogAdmin }) {
   const availability = new AvailabilityService(repository);
+  const handleCatalogAdmin = catalogAdmin && createCatalogAdminHandler({
+    authenticate: catalogAdmin.authenticate,
+    service: new CatalogAdminService({ repository, ...catalogAdmin }),
+  });
 
   return createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
 
     try {
+      if (handleCatalogAdmin && await handleCatalogAdmin(req, res, pathname)) return undefined;
+
       const bookMatch = pathname.match(/^\/api\/v1\/books\/([^/]+)\/?$/);
       if (bookMatch) {
         if (req.method !== 'GET') {
-          res.setHeader('Allow', 'GET');
+          res.setHeader('Allow', handleCatalogAdmin ? 'GET, PATCH, DELETE' : 'GET');
           return sendProblem(res, 405, 'Method Not Allowed', 'METHOD_NOT_ALLOWED', `${req.method} is not supported on this resource.`);
         }
         const bookId = decodeURIComponent(bookMatch[1]);
