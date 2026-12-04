@@ -52,6 +52,44 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+    post:
+      summary: Add a new book with its copies
+      operationId: createBook
+      description: >-
+        US-03 - Librarian adds a book together with one or more physical copies.
+        The id is assigned by the server; copies without a barcode get one in the
+        CP-<book number>-NN format. New copies start as AVAILABLE. The whole request
+        is validated first, so a rejected request changes nothing.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBook'
+      responses:
+        '201':
+          description: Book and copies created
+          headers:
+            Location:
+              description: URL of the new book
+              schema:
+                type: string
+                example: "/api/v1/books/BK-3006"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /books/{bookId}:
     get:
       summary: Get detailed book information
@@ -79,6 +117,191 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Edit book details
+      operationId: updateBook
+      description: >-
+        US-04 - Librarian edits book details. Only the fields sent are changed. Optional
+        fields (publisher, publicationYear) sent as null are cleared. The id cannot change;
+        copies are edited through /copies/{barcode}.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: Unique identifier of the book record
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9-]{1,32}$'
+            example: "BK-1042"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookUpdate'
+      responses:
+        '200':
+          description: Updated book record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      summary: Remove a book and its copies
+      operationId: deleteBook
+      description: >-
+        US-04 - Librarian removes a book together with all of its copies. Refused with
+        409 while any copy is on loan or held for a reservation
+        (BOOK_HAS_COPIES_IN_CIRCULATION) or while members wait in its reservation queue
+        (BOOK_HAS_ACTIVE_RESERVATIONS).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: Unique identifier of the book record
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9-]{1,32}$'
+            example: "BK-1042"
+      responses:
+        '204':
+          description: Book and its copies removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /books/{bookId}/copies:
+    post:
+      summary: Add copies to an existing book
+      operationId: addBookCopies
+      description: US-03 / US-04 - Librarian adds one or more physical copies to a book already in the catalog.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: Unique identifier of the book record
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9-]{1,32}$'
+            example: "BK-1042"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [copies]
+              properties:
+                copies:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/NewCopy'
+      responses:
+        '201':
+          description: Copies added; returns the updated book record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /copies/{barcode}:
+    parameters:
+      - name: barcode
+        in: path
+        required: true
+        description: Barcode of the physical copy
+        schema:
+          type: string
+          pattern: '^[A-Za-z0-9-]{1,50}$'
+          example: "CP-1042-01"
+    patch:
+      summary: Edit a copy
+      operationId: updateCopy
+      description: >-
+        US-04 - Librarian changes a copy's shelf location and/or status. Status may only be
+        set to AVAILABLE, MAINTENANCE or LOST. A copy that is ON_LOAN or RESERVED keeps its
+        status until check-in or reservation handling changes it (409 COPY_IN_CIRCULATION);
+        its shelf location can still be changed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyUpdate'
+      responses:
+        '200':
+          description: Updated copy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      summary: Remove a copy
+      operationId: deleteCopy
+      description: US-04 - Librarian removes a copy. Refused with 409 COPY_IN_CIRCULATION while the copy is on loan or held for a reservation.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Copy removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /reservations:
     post:
@@ -284,6 +507,107 @@ components:
           enum: [AVAILABLE, ON_LOAN, RESERVED, MAINTENANCE, LOST]
           example: "AVAILABLE"
 
+    NewBook:
+      type: object
+      description: US-03 request. Field limits follow the BOOKS table in docs/architecture.md.
+      additionalProperties: false
+      required: [isbn, title, author, category, copies]
+      properties:
+        isbn:
+          type: string
+          description: ISBN-10 or ISBN-13 with a valid check digit; hyphens allowed. Must be unique.
+          example: "978-0134685991"
+        title:
+          type: string
+          maxLength: 255
+          example: "Effective Java"
+        author:
+          type: string
+          maxLength: 255
+          example: "Joshua Bloch"
+        category:
+          type: string
+          maxLength: 50
+          example: "Software Engineering"
+        publisher:
+          type: string
+          maxLength: 100
+          example: "Addison-Wesley"
+        publicationYear:
+          type: integer
+          minimum: 1450
+          example: 2018
+        copies:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/NewCopy'
+
+    NewCopy:
+      type: object
+      additionalProperties: false
+      required: [shelfLocation]
+      properties:
+        barcode:
+          type: string
+          description: Optional. Generated as CP-<book number>-NN when omitted. Must be unique.
+          pattern: '^[A-Za-z0-9-]{1,50}$'
+          example: "CP-3006-01"
+        shelfLocation:
+          type: string
+          maxLength: 30
+          example: "Floor 2 - Shelf B6"
+
+    BookUpdate:
+      type: object
+      description: US-04 request. Send only the fields to change.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        isbn:
+          type: string
+          example: "978-0132350884"
+        title:
+          type: string
+          maxLength: 255
+        author:
+          type: string
+          maxLength: 255
+        category:
+          type: string
+          maxLength: 50
+        publisher:
+          type: ['string', 'null']
+          maxLength: 100
+        publicationYear:
+          type: ['integer', 'null']
+          minimum: 1450
+
+    CopyUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        shelfLocation:
+          type: string
+          maxLength: 30
+          example: "Floor 3 - Shelf C2"
+        status:
+          type: string
+          enum: [AVAILABLE, MAINTENANCE, LOST]
+          example: "MAINTENANCE"
+
+    CopyRecord:
+      allOf:
+        - $ref: '#/components/schemas/Copy'
+        - type: object
+          required: [bookId]
+          properties:
+            bookId:
+              type: string
+              example: "BK-1042"
+
     NewReservation:
       type: object
       required:
@@ -422,9 +746,37 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing or invalid authentication (code AUTHENTICATION_REQUIRED)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The authenticated role may not use this operation (code FORBIDDEN_ROLE)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: >-
+        The request conflicts with the current catalog state. Codes - DUPLICATE_ISBN,
+        DUPLICATE_BARCODE, COPY_IN_CIRCULATION, BOOK_HAS_COPIES_IN_CIRCULATION,
+        BOOK_HAS_ACTIVE_RESERVATIONS.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     InternalServerError:
       description: Unexpected internal system error
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT issued after university login (US-01, ADR-03). Catalog management requires the LIBRARIAN role.
