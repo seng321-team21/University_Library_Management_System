@@ -1,0 +1,60 @@
+name: Backend tests & coverage
+
+# Sprint 3 deliverables 2 and 3: run the unit tests on every push and pull
+# request, and fail the build when line, branch or function coverage of
+# backend/src drops below 50 % (NFR-10 in docs/sprint2/nfr-quality-measures.md).
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests and coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run unit tests with coverage gate (50 %)
+        run: |
+          set -o pipefail
+          npm run test:coverage 2>&1 | tee test-output.txt
+
+      - name: Publish test and coverage summary
+        if: always()
+        run: |
+          {
+            echo "## Backend test results"
+            echo '```'
+            grep -E '^(ℹ|#) (tests|pass|fail)' test-output.txt || true
+            echo '```'
+            echo "## Coverage (backend/src, minimum 50 %)"
+            echo '```'
+            sed -n '/start of coverage report/,/end of coverage report/p' test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            backend/lcov.info
+            backend/test-output.txt
+          if-no-files-found: warn
