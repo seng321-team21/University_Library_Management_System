@@ -33,7 +33,7 @@ export const DEFAULT_FINE_THRESHOLD_KURUS = 5000;
 
 const OPEN_LOAN_STATUSES = new Set(['ACTIVE', 'OVERDUE']);
 
-function isOpen(loan) {
+export function isOpenLoan(loan) {
   return OPEN_LOAN_STATUSES.has(loan.status) && loan.returnedAt == null;
 }
 
@@ -74,7 +74,7 @@ export function evaluateEligibility({
   if (!Array.isArray(loans)) throw new TypeError('Loans must be an array.');
 
   const now = toTime(asOf, 'Checkout time');
-  const openLoans = loans.filter(isOpen);
+  const openLoans = loans.filter(isOpenLoan);
   const overdueLoanCount = openLoans.filter((loan) => toTime(loan.dueDate, 'Loan due date') < now).length;
 
   const reasons = [];

@@ -4,10 +4,12 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
+import { createCatalogSearchHandler } from './http/catalogSearchHttp.js';
 import { createCirculationHandler } from './http/circulationHttp.js';
 import { createFineSettlementHandler } from './http/fineSettlementHttp.js';
 import { createOverdueLoansHandler } from './http/overdueLoansHttp.js';
 import { sendJson, sendProblem } from './http/problem.js';
+import { createReservationHandler } from './http/reservationHttp.js';
 
 const API_PREFIX = '/api/v1';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -32,9 +34,11 @@ async function serveStatic(res, pathname) {
  * Builds the UniLib HTTP server.
  * US-06 endpoint: GET /api/v1/books/{bookId}
  */
-export function createApp({ repository, circulation, fineSettlement, overdueLoans }) {
+export function createApp({ repository, circulation, reservations, fineSettlement, overdueLoans, demoAuth }) {
   const availability = new AvailabilityService(repository);
+  const handleCatalogSearch = createCatalogSearchHandler({ repository });
   const handleCirculation = circulation && createCirculationHandler(circulation);
+  const handleReservation = reservations && createReservationHandler(reservations);
   const handleFineSettlement = fineSettlement && createFineSettlementHandler(fineSettlement);
   const handleOverdueLoans = overdueLoans && createOverdueLoansHandler(overdueLoans);
 
@@ -42,8 +46,11 @@ export function createApp({ repository, circulation, fineSettlement, overdueLoan
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
 
     try {
+      if (demoAuth && await demoAuth.handleRequest(req, res, pathname)) return undefined;
+      if (handleCatalogSearch && await handleCatalogSearch(req, res, pathname, searchParams)) return undefined;
       if (handleFineSettlement && await handleFineSettlement(req, res, pathname, searchParams)) return undefined;
       if (handleOverdueLoans && await handleOverdueLoans(req, res, pathname, searchParams)) return undefined;
+      if (handleReservation && await handleReservation(req, res, pathname)) return undefined;
 
       const bookMatch = pathname.match(/^\/api\/v1\/books\/([^/]+)\/?$/);
       if (bookMatch) {

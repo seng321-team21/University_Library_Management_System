@@ -84,6 +84,14 @@ export class ReservationRepository {
       .sort((a, b) => a.sequence - b.sequence)
       .map((r) => ({ ...r }));
   }
+
+  clone() {
+    const repository = new ReservationRepository();
+    repository.#reservations = new Map(this.list().map((reservation) => [reservation.id, reservation]));
+    repository.#nextId = this.#nextId;
+    repository.#sequence = this.#sequence;
+    return repository;
+  }
 }
 
 function toDate(value, label) {
@@ -239,13 +247,13 @@ export class ReservationService {
   }
 
   /** Checkout hook (US-07): the member collected the held copy. */
-  fulfillReservation(reservationId, librarianId = null) {
+  fulfillReservation(reservationId, librarianId = null, asOf = this.clock()) {
     const reservation = this.reservations.findById(reservationId);
     if (!reservation) throw new ReservationError('RESERVATION_NOT_FOUND', 404, `No reservation '${reservationId}'.`);
     if (reservation.status !== ReservationStatus.CONFIRMED) {
       throw new ReservationError('RESERVATION_NOT_CONFIRMED', 409, 'Only a confirmed reservation can be fulfilled.');
     }
-    const at = this.clock().toISOString();
+    const at = toDate(asOf, 'Fulfillment time').toISOString();
     const fulfilled = this.reservations.update(reservationId, { status: ReservationStatus.FULFILLED, fulfilledAt: at });
     this.#record(fulfilled, ReservationStatus.CONFIRMED, ReservationStatus.FULFILLED, librarianId, at);
     return publicView(fulfilled);

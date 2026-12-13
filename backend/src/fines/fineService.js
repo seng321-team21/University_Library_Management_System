@@ -33,6 +33,29 @@ export class FineRepository {
   findByMemberId(memberId) {
     return [...this.#fines.values()].filter((f) => f.memberId === memberId).map((f) => ({ ...f }));
   }
+
+  findById(id) {
+    const fine = this.#fines.get(id);
+    return fine ? { ...fine } : null;
+  }
+
+  list() {
+    return [...this.#fines.values()].map((fine) => ({ ...fine }));
+  }
+
+  updateSettlement(id, { status, settledAt, settledBy, reason }) {
+    const fine = this.#fines.get(id);
+    if (!fine) throw new Error(`Unknown fine: ${id}`);
+    Object.assign(fine, { status, settledAt, settledBy, reason });
+    return { ...fine };
+  }
+
+  clone() {
+    const repository = new FineRepository();
+    repository.#fines = new Map(this.list().map((fine) => [fine.id, fine]));
+    repository.#nextId = this.#nextId;
+    return repository;
+  }
 }
 
 /**

@@ -7,15 +7,14 @@ info:
     (UniLib). Supports resource discovery, reservation lifecycle, checkout/loan
     tracking, and overdue handling.
 
-    Checkout, check-in, and the member dashboard describe the configured routes.
-    The default server leaves them inactive until shared authentication and the
-    required services are wired. An inactive route returns a `404 ROUTE_NOT_FOUND`
-    Problem. Configured routes return `Cache-Control: no-store`. An unsupported
-    method on a configured route returns a `405 METHOD_NOT_ALLOWED` Problem
-    with `Allow` set to the documented method.
+    Protected operations require verified identity. The default server returns
+    `401 AUTHENTICATION_REQUIRED` for protected operations. Explicitly enabled
+    loopback demo mode accepts opaque demo credentials or a demo session cookie.
+    Protected responses use `Cache-Control: no-store`. An unsupported method on
+    an implemented route returns a `405 METHOD_NOT_ALLOWED` Problem with `Allow`.
 servers:
-  - url: http://localhost:8080/api/v1
-    description: Local development environment
+  - url: http://127.0.0.1:8080/api/v1
+    description: Local development and opt-in demo environment
 
 paths:
   /books:
@@ -23,11 +22,12 @@ paths:
       summary: Search and list library books
       operationId: listBooks
       description: Retrieve catalog books filtered by search query, category, or availability status.
+      security: []
       parameters:
         - name: query
           in: query
           required: false
-          description: Search term matching title, author, or ISBN
+          description: Search term matching title, author, ISBN, or category
           schema:
             type: string
             example: "Clean Code"
@@ -44,7 +44,7 @@ paths:
           description: Filter for books with at least one physical copy available
           schema:
             type: boolean
-            default: true
+            default: false
       responses:
         '200':
           description: Successfully retrieved list of books matching filters
@@ -63,6 +63,7 @@ paths:
     get:
       summary: Get detailed book information
       operationId: getBookById
+      security: []
       description: >-
         US-06 - Returns the book record with copy counts, an availability badge and
         shelf location. All counts are derived from the current physical copy records.
@@ -91,7 +92,13 @@ paths:
     post:
       summary: Place a reservation hold on a book
       operationId: createReservation
-      description: Allows an authenticated student/member to reserve an available or soon-to-be-available book.
+      description: >-
+        Requires the `STUDENT` or `ACADEMIC_STAFF` role. Queue a reservation when
+        a book has no available copies and at least one copy remains in circulation.
+        The verified principal determines the borrower.
+      security:
+        - bearerAuth: []
+        - demoSession: []
       requestBody:
         required: true
         content:
@@ -108,24 +115,29 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Missing or invalid authentication credentials
+          $ref: '#/components/responses/AuthenticationRequired'
         '403':
-          description: Member is restricted due to overdue fines or limit reached
+          description: The role is forbidden or a member eligibility or reservation limit rule blocks the request.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
-          description: Book is already reserved by another user or reservation conflicts
+          description: A duplicate hold, an existing loan, or the book's current availability conflicts with the request.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
 
   /reservations/{reservationId}/cancel:
     put:
       summary: Cancel an existing reservation
       operationId: cancelReservation
+      description: Planned Sprint 4 operation. The Sprint 3 runtime responds with `404 ROUTE_NOT_FOUND`.
       parameters:
         - name: reservationId
           in: path
@@ -156,6 +168,7 @@ paths:
         from the loan policy. The JSON request body has a 4096-byte limit.
       security:
         - bearerAuth: []
+        - demoSession: []
       requestBody:
         required: true
         content:
@@ -235,6 +248,7 @@ paths:
         according to the reservation service. The fine service supplies any assessed fine.
       security:
         - bearerAuth: []
+        - demoSession: []
       parameters:
         - name: loanId
           in: path
@@ -295,6 +309,7 @@ paths:
         titles from the returned book IDs.
       security:
         - bearerAuth: []
+        - demoSession: []
       responses:
         '200':
           description: The member's current loans, active reservations, and separate fine totals.
@@ -309,12 +324,153 @@ paths:
         '500':
           $ref: '#/components/responses/ProtectedInternalServerError'
 
+  /fines:
+    get:
+      summary: List fines
+      operationId: listFines
+      description: Requires the `LIBRARIAN` role.
+      security:
+        - bearerAuth: []
+        - demoSession: []
+      parameters:
+        - name: memberId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [UNPAID, PAID, WAIVED]
+      responses:
+        '200':
+          description: Fines matching the requested filters.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fines, count]
+                properties:
+                  fines:
+                    type: array
+                    items: { $ref: '#/components/schemas/FineRecord' }
+                  count: { type: integer, minimum: 0 }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
+
+  /fines/{fineId}/settle:
+    post:
+      summary: Mark a fine paid or waived
+      operationId: settleFine
+      description: Requires the `LIBRARIAN` role. Waiving a fine requires a nonblank reason.
+      security:
+        - bearerAuth: []
+        - demoSession: []
+      parameters:
+        - name: fineId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status: { type: string, enum: [PAID, WAIVED] }
+                reason: { type: ['string', 'null'], maxLength: 500 }
+              if:
+                properties:
+                  status: { const: WAIVED }
+              then:
+                required: [reason]
+                properties:
+                  reason: { type: string, pattern: '\S' }
+      responses:
+        '200':
+          description: Settled fine, remaining unpaid balance, and eligibility based on fines alone.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fine, memberUnpaidTotalKurus, borrowingEligibleByFines]
+                properties:
+                  fine: { $ref: '#/components/schemas/FineRecord' }
+                  memberUnpaidTotalKurus: { $ref: '#/components/schemas/KurusAmount' }
+                  borrowingEligibleByFines: { type: boolean }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The fine has already been settled.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
+
+  /reports/overdue-loans:
+    get:
+      summary: List overdue loans
+      operationId: listOverdueLoans
+      description: Requires the `LIBRARIAN` or `ADMIN` role. Includes unreturned loans past the due deadline.
+      security:
+        - bearerAuth: []
+        - demoSession: []
+      parameters:
+        - name: sort
+          in: query
+          schema: { type: string, enum: [daysOverdue, dueDate], default: daysOverdue }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+      responses:
+        '200':
+          description: Overdue loans as of the reported time.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, totalOverdue, items]
+                properties:
+                  asOf: { type: string, format: date-time }
+                  totalOverdue: { type: integer, minimum: 0 }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OverdueLoan' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
+      description: The loopback demo accepts only server-generated opaque bearer credentials.
+    demoSession:
+      type: apiKey
+      in: cookie
+      name: unilib_demo
+      description: The loopback sign-in session. State-changing cookie requests require the demo Origin.
 
   schemas:
     Book:
@@ -410,16 +566,13 @@ components:
 
     NewReservation:
       type: object
+      additionalProperties: false
       required:
         - bookId
-        - borrowerId
       properties:
         bookId:
           type: string
           example: "BK-1042"
-        borrowerId:
-          type: string
-          example: "STU-2023001"
 
     Reservation:
       type: object
@@ -449,9 +602,43 @@ components:
           format: date-time
           example: "2026-11-03T10:00:00Z"
         expiresAt:
-          type: string
+          type: ['string', 'null']
           format: date-time
           example: "2026-11-05T18:00:00Z"
+        barcode: { type: ['string', 'null'] }
+        queuePosition: { type: ['integer', 'null'], minimum: 1 }
+        confirmedAt: { type: string, format: date-time }
+
+    FineRecord:
+      type: object
+      required: [id, loanId, memberId, chargeableDays, dailyRateKurus, amountKurus, status, createdAt]
+      properties:
+        id: { type: string }
+        loanId: { type: string }
+        memberId: { type: string }
+        chargeableDays: { type: integer, minimum: 1 }
+        dailyRateKurus: { $ref: '#/components/schemas/KurusAmount' }
+        amountKurus: { $ref: '#/components/schemas/KurusAmount' }
+        status: { type: string, enum: [UNPAID, PAID, WAIVED] }
+        createdAt: { type: string, format: date-time }
+        settledAt: { type: string, format: date-time }
+        settledBy: { type: string }
+        reason: { type: ['string', 'null'] }
+
+    OverdueLoan:
+      type: object
+      required: [loanId, bookId, bookTitle, barcode, memberId, memberName, memberType, checkoutDate, dueDate, daysOverdue]
+      properties:
+        loanId: { type: string }
+        bookId: { type: string }
+        bookTitle: { type: ['string', 'null'] }
+        barcode: { type: ['string', 'null'] }
+        memberId: { type: string }
+        memberName: { type: ['string', 'null'] }
+        memberType: { type: ['string', 'null'] }
+        checkoutDate: { type: ['string', 'null'], format: date-time }
+        dueDate: { type: string, format: date-time }
+        daysOverdue: { type: integer, minimum: 1 }
 
     NewLoan:
       type: object
@@ -667,7 +854,7 @@ components:
 
   responses:
     AuthenticationRequired:
-      description: Valid bearer authentication is required.
+      description: Valid authentication is required. The loopback demo accepts an opaque bearer credential or session cookie.
       headers:
         WWW-Authenticate:
           schema:
@@ -704,7 +891,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     NotFound:
-      description: Requested book, reservation, or loan record not found
+      description: The requested record could not be found.
       content:
         application/problem+json:
           schema:

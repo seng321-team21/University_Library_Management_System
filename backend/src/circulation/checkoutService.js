@@ -45,6 +45,9 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
     const reasons = eligibility?.reasons;
     const hasNoReasons = reasons === undefined || (Array.isArray(reasons) && reasons.length === 0);
     if (eligibility?.eligible !== true || !hasNoReasons) {
+      await transaction.recordBlockedCheckoutAudit?.({
+        librarianId, checkoutDate, barcode: copy.barcode, borrowerId: borrower.id, reasons,
+      });
       throw new CheckoutError('MEMBER_INELIGIBLE', 'This member is ineligible for checkout.', reasons);
     }
 
@@ -65,7 +68,7 @@ export async function checkoutCopy({ barcode, borrowerId }, librarianId, {
       dueDate,
     });
     await transaction.updateCopyStatus(copy.barcode, copyStatus);
-    if (reservation) await transaction.fulfillReservation(reservation.id);
+    if (reservation) await transaction.fulfillReservation(reservation.id, librarianId, checkoutDate);
     await transaction.recordCheckoutAudit({
       librarianId,
       checkoutDate,

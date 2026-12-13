@@ -62,9 +62,26 @@ export class BookRepository {
     return book ? { ...book } : null;
   }
 
+  findCopyByBarcode(barcode) {
+    const copy = this.#copies.get(barcode);
+    return copy ? { ...copy } : null;
+  }
+
+  listBooks() {
+    return [...this.#books.values()].map((book) => ({ ...book }));
+  }
+
+  listCopies() {
+    return [...this.#copies.values()].map((copy) => ({ ...copy }));
+  }
+
   findCopiesByBookId(bookId) {
     return [...this.#copies.values()]
       .filter((copy) => copy.bookId === bookId)
       .map((copy) => ({ ...copy }));
+  }
+
+  clone() {
+    return new BookRepository({ books: this.listBooks(), copies: this.listCopies() });
   }
 }

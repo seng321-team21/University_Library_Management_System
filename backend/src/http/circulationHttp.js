@@ -76,10 +76,10 @@ export function createCirculationHandler({ authenticate, checkout, checkin, dash
 
   const canCheckout = typeof checkout?.withTransaction === 'function' && typeof checkout.getDueDate === 'function';
   const canCheckin = typeof checkin?.withTransaction === 'function';
-  const canDashboard = typeof dashboard?.listMemberLoans === 'function'
+  const canDashboard = typeof dashboard?.snapshot === 'function' || (typeof dashboard?.listMemberLoans === 'function'
     && typeof dashboard.listMemberReservations === 'function'
     && typeof dashboard.listMemberFines === 'function'
-    && typeof dashboard.previewAccruedFineKurus === 'function';
+    && typeof dashboard.previewAccruedFineKurus === 'function');
 
   return async (req, res, pathname) => {
     const isCheckout = canCheckout && /^\/api\/v1\/loans\/checkout\/?$/.test(pathname);
@@ -126,7 +126,8 @@ export function createCirculationHandler({ authenticate, checkout, checkin, dash
           sendJson(res, 200, { loan: loanResponse(loan), copyStatus, fine: fineResponse(fine) });
         }
       } else {
-        sendJson(res, 200, await getMemberDashboard(principal.id, dashboard));
+        const snapshot = dashboard.snapshot?.() ?? dashboard;
+        sendJson(res, 200, await getMemberDashboard(principal.id, snapshot));
       }
     } catch (error) {
       const isServiceError = isCheckout ? error instanceof CheckoutError : returnMatch && error instanceof CheckinError;
