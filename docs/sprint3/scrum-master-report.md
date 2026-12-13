@@ -173,3 +173,17 @@ flowchart TD
 ---
 
 *Prepared and maintained by Ahmet Oba, Scrum Master & Agile Process Coach (Team 21).*
+
+## 7. Final merged MVP — integration evidence addendum (2026-12-14)
+
+This technical addendum records verified repository state after the report dated December 13. Historical planning, stand-up, velocity and review records above are retained; no new Scrum Master or Product Owner acceptance is asserted.
+
+- PR #64 (circulation, dashboard and shared runtime) merged at `b9737d6`; PR #65 (UI/UX package) merged at `73d74e9`. Catalog administration from PR #66 and SRS/backlog from PR #67 are also merged.
+- Final develop snapshot: `73d74e90ea558c6751562b5b944b88b5fda7071f`. There were no open pull requests at verification time.
+- Independent regression: 201/201 tests, zero failures or skips; c8 statements 97.70%, branches 94.84%, functions 97.57%, lines 97.70%. The 50% gates passed. Backend CI passed after both merges; OpenAPI passed after PR #64 and in an independent lint of final develop.
+- The demo MVP now shares one process-local runtime for catalog, circulation, reservations, fines, dashboard and overdue reporting. The shared-file integration risk (IMP-07) is technically resolved. Production university authentication and durable database/audit storage remain open.
+- The design package contains 21 PNG exports and three Mermaid flows. Formal story acceptance and a human interactive Figma walkthrough remain unconfirmed. No Sprint 3 tag or release had been published at verification time; release coordination remains with DevOps.
+
+[Final develop snapshot](https://github.com/seng321-team21/University_Library_Management_System/commit/73d74e90ea558c6751562b5b944b88b5fda7071f) · [Backend CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324406) · [Coverage CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324477) · [OpenAPI CI after PR #64](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174250593)
+
+See [final runtime evidence](runtime-acceptance.md) and [QA integration addendum](test-report.md). The earlier 41-test and per-PR figures remain historical measurements, not the final merged regression result.
