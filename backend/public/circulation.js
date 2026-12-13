@@ -9,6 +9,7 @@ function bindForm(formId, pendingMessage, submit) {
     event.preventDefault();
     if (button.disabled) return;
 
+    const restoreFocus = document.activeElement === button;
     button.disabled = true;
     status.dataset.state = 'pending';
     status.textContent = pendingMessage;
@@ -21,6 +22,7 @@ function bindForm(formId, pendingMessage, submit) {
       status.dataset.state = 'error';
     } finally {
       button.disabled = false;
+      if (restoreFocus && document.activeElement === document.body) form.elements[0].focus();
     }
   });
   button.disabled = false;
@@ -37,7 +39,7 @@ bindForm('checkout', 'Checking out…', async (fields) => {
     body: JSON.stringify({ barcode, borrowerId }),
   });
   if (!loan?.id) throw new Error('The service returned no checkout loan ID.');
-  return `Checked out. Loan ${loan.id} is due ${formatDueDate(loan.dueDate)} (Istanbul time).`;
+  return `Checked out. Loan ${loan.id} is due ${formatDueDate(loan.dueDate)} (Istanbul time). Copy is on loan.`;
 });
 
 bindForm('checkin', 'Checking in…', async (fields) => {
@@ -51,6 +53,6 @@ bindForm('checkin', 'Checking in…', async (fields) => {
     throw new Error('The service did not confirm the return.');
   }
   const copyLabel = copyStatus === 'RESERVED' ? 'held for reservation' : copyStatus.toLowerCase();
-  const fineMessage = fine === null ? 'No fine assessed.' : `Overdue fine of ${formatKurus(fine?.amountKurus)} assessed.`;
+  const fineMessage = fine === null ? 'No fine assessed.' : `Overdue fine of ${formatKurus(fine.amountKurus)} assessed (${fine.chargeableDays} chargeable days at ${formatKurus(fine.dailyRateKurus)} per day).`;
   return `Returned loan ${loan.id}. Copy is ${copyLabel}. ${fineMessage}`;
 });

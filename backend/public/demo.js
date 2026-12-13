@@ -8,6 +8,7 @@ const next = document.getElementById('continue');
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const restoreFocus = document.activeElement === signIn;
   signIn.disabled = true;
   signOut.disabled = true;
   next.hidden = true;
@@ -34,10 +35,14 @@ form.addEventListener('submit', async (event) => {
   } finally {
     signIn.disabled = false;
     signOut.disabled = false;
+    if (restoreFocus && document.activeElement === document.body) {
+      (next.hidden ? form.elements.credential : next).focus();
+    }
   }
 });
 
 signOut.addEventListener('click', async () => {
+  const restoreFocus = document.activeElement === signOut;
   signIn.disabled = true;
   signOut.disabled = true;
   try {
@@ -50,6 +55,7 @@ signOut.addEventListener('click', async () => {
   } finally {
     signIn.disabled = false;
     signOut.disabled = false;
+    if (restoreFocus && document.activeElement === document.body) form.elements.account.focus();
   }
 });
 

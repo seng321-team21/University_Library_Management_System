@@ -11,7 +11,7 @@ const policy = createLoanPolicy({
   loanPeriodDays: process.env.UNILIB_LOAN_PERIOD_DAYS === undefined ? undefined : Number(process.env.UNILIB_LOAN_PERIOD_DAYS),
   closedDays: closedDays ? closedDays.split(',').map((day) => day.trim()) : [],
 });
-const runtime = createLibraryRuntime({ policy, ...demoRecords(policy, new Date()) });
+const runtime = createLibraryRuntime({ policy, ...(demoEnabled ? demoRecords(policy, new Date()) : {}) });
 const demoAuth = demoEnabled ? await createDemoAuth({
   directory: process.env.UNILIB_DEMO_CREDENTIALS_DIR,
   accountIds: DEMO_PRINCIPALS.map(({ id }) => id),

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { mkdir, realpath, writeFile } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readJsonBody, RequestBodyError } from '../http/staffRequest.js';
 import { sendJson, sendProblem } from '../http/problem.js';
 
@@ -27,16 +28,23 @@ function sessionCookie(value, maxAge) {
   return `${COOKIE_NAME}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}`;
 }
 
-export async function createDemoAuth({ directory, accountIds, findPrincipal }) {
+export async function createDemoAuth({ directory, accountIds, findPrincipal, now = Date.now }) {
   if (!directory || !isAbsolute(directory)) {
     throw new Error('Set UNILIB_DEMO_CREDENTIALS_DIR to a new absolute directory in a private location.');
   }
-  await mkdir(directory, { mode: 0o700 });
+  const parent = await realpath(dirname(directory));
+  const credentialDirectory = join(parent, basename(directory));
+  const repository = await realpath(fileURLToPath(new URL('../../../', import.meta.url)));
+  const fromRepository = relative(repository, credentialDirectory);
+  if (fromRepository !== '..' && !fromRepository.startsWith(`..${sep}`) && !isAbsolute(fromRepository)) {
+    throw new Error('The demo credential directory must be outside the repository.');
+  }
+  await mkdir(credentialDirectory, { mode: 0o700 });
   const credentials = new Map();
   for (const id of accountIds) {
     const credential = token();
     credentials.set(digest(credential), id);
-    await writeFile(join(directory, `${id}.token`), credential + '\n', { mode: 0o600, flag: 'wx' });
+    await writeFile(join(credentialDirectory, `${id}.token`), credential + '\n', { mode: 0o600, flag: 'wx' });
   }
   const sessions = new Map();
 
@@ -52,7 +60,7 @@ export async function createDemoAuth({ directory, accountIds, findPrincipal }) {
     const key = digest(value);
     const session = sessions.get(key);
     if (!session) return null;
-    if (session.expiresAt <= Date.now()) {
+    if (session.expiresAt <= now()) {
       sessions.delete(key);
       return null;
     }
@@ -98,7 +106,7 @@ export async function createDemoAuth({ directory, accountIds, findPrincipal }) {
       }
       const current = cookieToken(req);
       if (current) sessions.delete(digest(current));
-      const issuedAt = Date.now();
+      const issuedAt = now();
       for (const [key, session] of sessions) {
         if (session.expiresAt <= issuedAt) sessions.delete(key);
       }

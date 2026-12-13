@@ -26,7 +26,7 @@ export async function requestJson(path, options) {
         && (eligibilityMessages.has(body?.code) || ['MEMBER_INELIGIBLE', 'MEMBER_BLOCKED'].includes(body?.code))) {
       const codes = Array.isArray(body.reasons) ? [body.code, ...body.reasons] : [body.code];
       const messages = [...new Set(codes)].map((code) => eligibilityMessages.get(code)).filter(Boolean);
-      throw new Error(messages.join(' ') || 'This member is ineligible for checkout.');
+      throw new Error(messages.join(' ') || body.detail || 'The member is ineligible for this operation.');
     }
     throw new Error(typeof body?.detail === 'string' && body.detail ? body.detail : 'The library service could not complete the request.');
   }

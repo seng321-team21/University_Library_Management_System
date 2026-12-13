@@ -17,13 +17,13 @@ const ACADEMIC = 'DEMO-ACADEMIC';
 const HOLDER = 'DEMO-HOLDER';
 const OVERDUE = 'DEMO-OVERDUE';
 
-async function startServer(t, demoMode) {
+async function startServer(t, demoMode, port = '0') {
   const directory = await mkdtemp(join(tmpdir(), 'unilib-runtime-'));
   const credentials = join(directory, 'credentials');
   const child = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
-      PORT: '0',
+      PORT: port,
       UNILIB_DEMO_AUTH: demoMode ? '1' : '0',
       UNILIB_DEMO_CREDENTIALS_DIR: credentials,
       UNILIB_LOAN_PERIOD_DAYS: '14',
@@ -32,10 +32,13 @@ async function startServer(t, demoMode) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const closed = once(child, 'close');
-  t.after(async () => {
+  const stop = async () => {
     if (child.exitCode === null && child.signalCode === null) child.kill();
+    await closed;
+  };
+  t.after(async () => {
     try {
-      await closed;
+      await stop();
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
@@ -81,7 +84,7 @@ async function startServer(t, demoMode) {
     return cookie.split(';')[0];
   }
 
-  return { base, call, signIn, credential, credentials };
+  return { base, call, signIn, credential, credentials, stop };
 }
 
 test('server.js default mode serves catalog and rejects every protected operation', { timeout: 10000 }, async (t) => {
@@ -243,4 +246,28 @@ test('server.js demo integrates checkout, FIFO reservation pickup, overdue fine,
   assert.equal((await listFines())[0].status, 'PAID');
   assert.equal((await checkout('CP-1042-02', OVERDUE)).status, 201);
   t.diagnostic(`FIFO 1 then 2, one fine of ${returned.fine.amountKurus} kuruş, settlement cleared dashboard and restored borrowing`);
+});
+
+test('server.js restart restores the catalog seed and rejects previous demo credentials and sessions', { timeout: 10000 }, async (t) => {
+  const initial = await startServer(t, true);
+  const staff = await initial.signIn(LIBRARIAN);
+  const previousMemberCookie = await initial.signIn(STUDENT);
+  const previousCredential = await initial.credential(STUDENT);
+  assert.equal((await initial.call('POST', '/api/v1/loans/checkout', {
+    cookie: staff, body: { barcode: 'CP-1042-01', borrowerId: STUDENT },
+  })).status, 201);
+  assert.equal((await initial.call('GET', '/api/v1/books/BK-1042')).payload.availableCopies, 1);
+  await initial.stop();
+
+  const restarted = await startServer(t, true, new URL(initial.base).port);
+  assert.equal(restarted.base, initial.base);
+  assert.equal((await restarted.call('GET', '/api/v1/books/BK-1042')).payload.availableCopies, 2);
+  assert.equal((await restarted.call('GET', '/api/v1/me/dashboard', { cookie: previousMemberCookie })).status, 401);
+  assert.equal((await restarted.call('GET', '/api/v1/me/dashboard', {
+    headers: { Authorization: `Bearer ${previousCredential}` },
+  })).status, 401);
+  const freshMemberCookie = await restarted.signIn(STUDENT);
+  const dashboard = await restarted.call('GET', '/api/v1/me/dashboard', { cookie: freshMemberCookie });
+  assert.equal(dashboard.status, 200);
+  assert.deepEqual(dashboard.payload.currentLoans, []);
 });

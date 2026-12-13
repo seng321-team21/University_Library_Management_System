@@ -2,6 +2,7 @@ import { formatDueDate, formatKurus, requestJson } from './circulationUi.js';
 
 const $ = (id) => document.getElementById(id);
 const bookTitles = new Map();
+let dashboardRequest;
 
 function bookLink(bookId) {
   const link = document.createElement('a');
@@ -26,11 +27,15 @@ function row(bookId, firstValue, secondValue) {
 }
 
 async function loadDashboard() {
+  dashboardRequest = new AbortController();
+  const { signal } = dashboardRequest;
   const status = $('dashboard-status');
+  delete status.dataset.state;
   status.textContent = 'Loading your dashboard…';
   try {
     const { currentLoans, activeReservations, totalUnpaidFineKurus, accruedFinePreviewKurus } =
-      await requestJson('/api/v1/me/dashboard');
+      await requestJson('/api/v1/me/dashboard', { signal });
+    if (signal.aborted) return;
     if (!Array.isArray(currentLoans) || !Array.isArray(activeReservations)) {
       throw new Error('The service returned an incomplete dashboard.');
     }
@@ -52,11 +57,24 @@ async function loadDashboard() {
     $('reservation-table').hidden = activeReservations.length === 0;
     $('empty-reservations').hidden = activeReservations.length > 0;
     $('dashboard').hidden = false;
-    status.textContent = 'Dashboard loaded.';
+    status.textContent = '';
   } catch (error) {
+    if (signal.aborted) return;
     status.textContent = error.message;
     status.dataset.state = 'error';
   }
 }
+
+window.addEventListener('pagehide', () => {
+  dashboardRequest?.abort();
+  $('dashboard').hidden = true;
+  $('loan-rows').replaceChildren();
+  $('reservation-rows').replaceChildren();
+  $('unpaid-fines').textContent = '';
+  $('fine-preview').textContent = '';
+});
+window.addEventListener('pageshow', ({ persisted }) => {
+  if (persisted) loadDashboard();
+});
 
 loadDashboard();

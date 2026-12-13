@@ -18,13 +18,13 @@
       <label for="query">Search catalog</label>
       <input id="query" name="query" placeholder="Title, author, ISBN or category">
       <button type="submit">Search</button>
+      <label class="search-filter"><input id="availableOnly" name="availableOnly" type="checkbox" value="true"> Available only</label>
     </form>
     <p id="search-status" role="status"></p>
     <ul id="search-results"></ul>
 
-    <form id="lookup" autocomplete="off">
-      <label for="bookId">Book ID</label>
-      <input id="bookId" name="bookId" placeholder="e.g. BK-1042" required pattern="[A-Za-z0-9\-]{1,32}">
+    <form id="lookup" class="circulation-form return-form" autocomplete="off">
+      <label>Book ID <input id="bookId" name="bookId" placeholder="e.g. BK-1042" required pattern="[A-Za-z0-9\-]{1,32}"></label>
       <button type="submit">Show</button>
     </form>
 

@@ -154,6 +154,22 @@ test('expired reservations move the held copy through the queue atomically', asy
   assert.equal(f.copy(1), 'AVAILABLE');
 });
 
+test('an expired pickup owner is rejected before the timer and the next member can collect the same copy', async () => {
+  const f = fixture({ copyCount: 1 });
+  const { id } = await f.checkout(1);
+  await f.reserve(SECOND);
+  await f.reserve(THIRD);
+  await f.checkin(id);
+  f.time('2026-12-04T21:00:00.000Z');
+  await assert.rejects(f.checkout(1, SECOND), { code: 'COPY_UNAVAILABLE' });
+  assert.deepEqual((await f.dashboard(SECOND)).currentLoans, []);
+  const loan = await f.checkout(1, THIRD);
+  assert.equal(loan.borrowerId, THIRD);
+  assert.equal(f.copy(1), 'ON_LOAN');
+  assert.deepEqual((await f.dashboard(SECOND)).activeReservations, []);
+  assert.deepEqual((await f.dashboard(THIRD)).activeReservations, []);
+});
+
 test('failed settlement rolls back before a successful settlement restores eligibility', async () => {
   let failSettlement = true;
   const f = fixture({

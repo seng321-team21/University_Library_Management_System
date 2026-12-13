@@ -84,6 +84,7 @@ $('search').addEventListener('submit', async (event) => {
   status.textContent = 'Searching…';
   try {
     const params = new URLSearchParams({ query: $('query').value.trim() });
+    if ($('availableOnly').checked) params.set('availableOnly', 'true');
     const books = await requestJson(`/api/v1/books?${params}`);
     for (const book of books) {
       const link = document.createElement('a');
