@@ -4,10 +4,11 @@ Web-based University Library Management System and OpenAPI contract for SENG 321
 
 ## Run the backend
 
-Use Node.js 22, the version used by CI. There are no dependencies to install.
+Use Node.js 22 to match CI. Run `npm ci` from `backend/` to install the locked dependencies, including the c8 coverage tool.
 
 ```bash
 cd backend
+npm ci
 npm test
 npm run test:coverage
 npm start
@@ -55,6 +56,28 @@ On restart, the demo reloads the sample catalog and synthetic circulation record
 - The existing reservation limits are three active reservations per member and a three-day pickup window. The queue is first come, first served.
 
 The Product Owner still needs to confirm the 14-day duration against the earlier 15-day proposal, the eventual loan-limit settings and policy administration, and whether a due date on a closed day should move. Reservation cancellation remains a Sprint 4 contract placeholder. Catalog administration is tracked separately in PR #66.
+
+## Automated testing and continuous integration (Sprint 3)
+
+Both backend workflows use Node.js 22, install dependencies with `npm ci`, and run the backend tests and coverage with `npm run test:coverage`. The c8 gate requires at least 50% coverage for each of statements, branches, functions, and lines.
+
+- [Backend CI](.github/workflows/backend-ci.yml) runs on branch pushes and on pull requests targeting `main` or `develop`.
+- [Backend tests and coverage](.github/workflows/backend-tests.yml) runs on pushes to `main` or `develop`, pull requests targeting either branch, and manual dispatch. It publishes a job summary and uploads the `coverage-report` artifact.
+- [OpenAPI validation](.github/workflows/openapi-validation.yml) runs separately when OpenAPI changes meet its trigger filters.
+
+The coverage artifact contains `test-output.txt`, including the c8 text report. The workflow also lists `lcov.info`, which the current text-only c8 command does not generate. The coverage gate and text artifact succeed.
+
+| Verified integrated Sprint 3 results | Result |
+|---|---:|
+| Tests passed | 162/162 |
+| Statements | 97.71% |
+| Branches | 95.01% |
+| Functions | 97.05% |
+| Lines | 97.71% |
+
+The integrated run had zero failures and skips. Historical reference from PR #78's earlier baseline was 20 passing tests, 92.94% statement and line coverage, 88.75% branch coverage, and 94.73% function coverage.
+
+## Related documentation
 
 - [OpenAPI contract](docs/openapi.yaml)
 - [Sprint 3 runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
