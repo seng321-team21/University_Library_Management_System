@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
 import { createCirculationHandler } from './http/circulationHttp.js';
+import { createFineSettlementHandler } from './http/fineSettlementHttp.js';
+import { createOverdueLoansHandler } from './http/overdueLoansHttp.js';
 import { sendJson, sendProblem } from './http/problem.js';
 
 const API_PREFIX = '/api/v1';
@@ -30,14 +32,19 @@ async function serveStatic(res, pathname) {
  * Builds the UniLib HTTP server.
  * US-06 endpoint: GET /api/v1/books/{bookId}
  */
-export function createApp({ repository, circulation }) {
+export function createApp({ repository, circulation, fineSettlement, overdueLoans }) {
   const availability = new AvailabilityService(repository);
   const handleCirculation = circulation && createCirculationHandler(circulation);
+  const handleFineSettlement = fineSettlement && createFineSettlementHandler(fineSettlement);
+  const handleOverdueLoans = overdueLoans && createOverdueLoansHandler(overdueLoans);
 
   return createServer(async (req, res) => {
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
 
     try {
+      if (handleFineSettlement && await handleFineSettlement(req, res, pathname, searchParams)) return undefined;
+      if (handleOverdueLoans && await handleOverdueLoans(req, res, pathname, searchParams)) return undefined;
+
       const bookMatch = pathname.match(/^\/api\/v1\/books\/([^/]+)\/?$/);
       if (bookMatch) {
         if (req.method !== 'GET') {
