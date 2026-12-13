@@ -2,83 +2,86 @@
 
 Web-based University Library Management System and OpenAPI contract for SENG 321.
 
-## Running the Backend (Sprint 2)
+## Run the backend
 
-Requires Node.js 20 or later.
-
-Install dependencies from the backend directory:
+Use Node.js 22 to match CI. Run `npm ci` from `backend/` to install the locked dependencies, including the c8 coverage tool.
 
 ```bash
 cd backend
 npm ci
-```
-
-Run the backend unit tests:
-
-```bash
 npm test
-```
-
-Start the backend server:
-
-```bash
+npm run test:coverage
 npm start
 ```
 
-The API is available at:
+The catalog is available at `http://127.0.0.1:8080/`. With demo mode disabled, the catalog serves the public sample books and copy statuses from `backend/src/data/seed.json`. It has no demo member records, sessions, or changes from another demo process. Protected APIs return `401 AUTHENTICATION_REQUIRED`.
 
-`http://localhost:8080/api/v1`
+## Start the Sprint 3 demo
 
-### Related Documentation
+Stop any server already using port 8080. Start the demo from `backend/` with a new private credential directory outside the repository.
 
-- US-06 Book availability & shelf location: [docs/sprint2/US-06-book-availability-shelf-location.md](docs/sprint2/US-06-book-availability-shelf-location.md)
-- US-03 / US-04 Catalog management (add, edit, remove books and copies): [docs/sprint3/US-03-04-catalog-management.md](docs/sprint3/US-03-04-catalog-management.md)
+With fish:
 
-## Automated Testing and Continuous Integration (Sprint 3)
-
-The backend uses GitHub Actions to automate unit testing and code coverage checks.
-
-### Running Tests and Coverage Locally
-
-Requires Node.js 20 or later.
-
-From the backend directory, run:
-
-```bash
-npm ci
-npm test
-npm run test:coverage
+```fish
+set -l unilib_demo_dir (mktemp -d)
+env UNILIB_DEMO_AUTH=1 UNILIB_DEMO_CREDENTIALS_DIR="$unilib_demo_dir/credentials" npm start
 ```
 
-### GitHub Actions CI Pipeline
+Open `http://127.0.0.1:8080/demo.html`. Use a synthetic account ID and the matching credential from its private `.token` file, for example `DEMO-STUDENT.token`. The server creates the credential directory with owner-only access and rejects paths inside the repository or directories that already exist. Remove the private directory after stopping the demo.
 
-The CI workflow is located at:
+| Account | Role | Starting data |
+|---|---|---|
+| `DEMO-LIBRARIAN` | Librarian | Catalog management, checkout, check-in, fine settlement, and overdue report |
+| `DEMO-ADMIN` | Admin | Overdue report access |
+| `DEMO-STUDENT` | Student | Empty dashboard |
+| `DEMO-ACADEMIC` | Academic staff | Empty dashboard |
+| `DEMO-HOLDER` | Student | Two loans and one copy held for pickup |
+| `DEMO-OVERDUE` | Student | Overdue loan `DEMO-LOAN-3` for `CP-1043-01` |
 
-`.github/workflows/backend-tests.yml`
+For a basic walkthrough, check out `CP-1042-01` to `DEMO-STUDENT` from the circulation page. Record the loan ID shown by the page. Switch to the student account to view that loan and its due date. Switch back to the librarian to check it in and verify the copy is available again in the catalog.
 
-The pipeline:
+For the reservation flow, the student and academic accounts can queue for `BK-1043`. Checking in `DEMO-LOAN-3` assigns its copy to the first queued member and assesses the overdue fine. The librarian can then check out the held copy to that member. Fine listing, settlement, and overdue reporting are available through the API. Refresh the overdue member's dashboard to see the updated balance after settlement.
 
-- Runs automatically on pushes and pull requests targeting the `develop` and `main` branches.
-- Sets up Node.js 22.
-- Installs dependencies using `npm ci`.
-- Runs automated backend unit tests.
-- Enforces a minimum code coverage threshold of 50% for statements, branches, functions, and lines.
-- Publishes test and coverage summaries in GitHub Actions.
-- Uploads coverage reports as workflow artifacts.
+Demo mode binds to IPv4 loopback and checks the request host. Browser sign-in sets an opaque, one-hour `HttpOnly`, `SameSite=Strict` cookie. Cookie-authenticated writes require the demo Origin. API clients can use their generated opaque credential as a Bearer credential. Identity and roles come from the server's synthetic accounts. The demo uses local HTTP. University SSO and production authentication remain separate work.
 
-### Test and Coverage Results
+Catalog administration is available through the librarian API. `POST /api/v1/books` adds a book with copies. Search and availability use the same committed catalog as checkout. Removed records remain withdrawn internally for historical references, and the runtime reserves their book IDs and copy barcodes until restart. See the [US-03 and US-04 story document](docs/sprint3/US-03-04-catalog-management.md) for the full set of endpoints and rules.
 
-The latest local test run completed successfully:
+## Shared state and provisional policy
 
-- **Unit tests:** 20 passed
-- **Statements:** 92.94%
-- **Lines:** 92.94%
-- **Branches:** 88.75%
-- **Functions:** 94.73%
+The catalog, circulation, reservations, fines, reporting, and dashboard read the same process-local state. Writes run in a single queue against private copies. The runtime publishes the full change after successful business and audit work. An eligibility rejection publishes its rejection audit while discarding the business draft. Dashboard reads use one committed snapshot and the existing fine calculator for previews. A return and a subsequent settlement update the same fine record. Reservation expiry uses the existing pickup window and runs in the write queue, with a demo timer checking every 30 seconds.
 
-All coverage metrics exceed the required 50% threshold.
+On restart, the demo reloads the sample catalog and synthetic circulation records. The new process issues new credentials and rejects sessions and credentials from the previous process. Database durability, cross-process coordination, and durable audit storage are pending.
 
-### CI Workflow
+- The provisional loan duration is 14 calendar days, matching AT-07-01. Configure it with `UNILIB_LOAN_PERIOD_DAYS`. Loans are due at 23:59:59 Europe/Istanbul on the due date.
+- The existing limits are five open loans for students and ten for academic staff. A balance above 5,000 kuruş blocks borrowing due to fines. Exactly 5,000 kuruş is allowed when the remaining rules permit it.
+- The existing daily rates are 500 kuruş for students and 300 for academic staff. Supply closure dates with `UNILIB_CLOSED_DAYS` as comma-separated `YYYY-MM-DD` values. Closed days are excluded from fine calculations and leave the due date in place.
+- The existing reservation limits are three active reservations per member and a three-day pickup window. The queue is first come, first served.
 
-GitHub Actions automatically validates backend tests and coverage on relevant repository changes.
+The Product Owner still needs to confirm the 14-day duration against the earlier 15-day proposal, the eventual loan-limit settings and policy administration, and whether a due date on a closed day should move. Reservation cancellation remains a Sprint 4 contract placeholder.
 
+## Automated testing and continuous integration (Sprint 3)
+
+Both backend workflows use Node.js 22, install dependencies with `npm ci`, and run the backend tests and coverage with `npm run test:coverage`. The c8 gate requires at least 50% coverage for each of statements, branches, functions, and lines.
+
+- [Backend CI](.github/workflows/backend-ci.yml) runs on branch pushes and on pull requests targeting `main` or `develop`.
+- [Backend tests and coverage](.github/workflows/backend-tests.yml) runs on pushes to `main` or `develop`, pull requests targeting either branch, and manual dispatch. It publishes a job summary and uploads the `coverage-report` artifact.
+- [OpenAPI validation](.github/workflows/openapi-validation.yml) runs separately when OpenAPI changes meet its trigger filters.
+
+The coverage artifact contains `test-output.txt`, including the c8 text report. The workflow also lists `lcov.info`, which the current text-only c8 command does not generate. The coverage gate and text artifact succeed.
+
+| Verified integrated Sprint 3 results | Result |
+|---|---:|
+| Tests passed | 201/201 |
+| Statements | 97.69–97.70% |
+| Branches | 94.84% |
+| Functions | 97.57% |
+| Lines | 97.69–97.70% |
+
+The integrated run had zero failures and skips. It preserves the 162 previously accepted feature tests and the 31 catalog administration tests from PR #66, and adds eight integration tests. Historical reference from PR #78's earlier baseline was 20 passing tests, 92.94% statement and line coverage, 88.75% branch coverage, and 94.73% function coverage.
+
+## Related documentation
+
+- [OpenAPI contract](docs/openapi.yaml)
+- [Sprint 3 runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
+- [US-06 Book availability and shelf location](docs/sprint2/US-06-book-availability-shelf-location.md)
+- [US-03 and US-04 Catalog management](docs/sprint3/US-03-04-catalog-management.md)

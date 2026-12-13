@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniLib - Demo Sign-in</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>UniLib</h1>
+    <p>Demo sign-in</p>
+    <nav aria-label="Library"><a href="/">Catalog</a> · <a href="/circulation.html">Circulation</a> · <a href="/dashboard.html">Dashboard</a></nav>
+  </header>
+  <main>
+    <p>Use a synthetic account and the credential file generated for this demo.</p>
+    <form id="sign-in" class="circulation-form" method="post" autocomplete="off">
+      <label>Demo account <input name="account" required placeholder="DEMO-STUDENT"></label>
+      <label>Demo credential <input name="credential" type="password" required></label>
+      <button type="submit" disabled>Sign in</button>
+    </form>
+    <button id="sign-out" type="button" disabled>Sign out</button>
+    <p id="session-status" role="status"></p>
+    <a id="continue" hidden></a>
+  </main>
+  <script src="/demo.js" type="module"></script>
+</body>
+</html>

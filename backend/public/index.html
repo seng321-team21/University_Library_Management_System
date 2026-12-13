@@ -10,12 +10,21 @@
   <header>
     <h1>UniLib</h1>
     <p>Book availability &amp; shelf location</p>
+    <nav aria-label="Library"><a href="/circulation.html">Circulation</a> · <a href="/dashboard.html">Dashboard</a> · <a href="/demo.html">Demo sign-in</a></nav>
   </header>
 
   <main>
-    <form id="lookup" autocomplete="off">
-      <label for="bookId">Book ID</label>
-      <input id="bookId" name="bookId" placeholder="e.g. BK-1042" required pattern="[A-Za-z0-9\-]{1,32}">
+    <form id="search" class="circulation-form" method="get">
+      <label for="query">Search catalog</label>
+      <input id="query" name="query" placeholder="Title, author, ISBN or category">
+      <button type="submit">Search</button>
+      <label class="search-filter"><input id="availableOnly" name="availableOnly" type="checkbox" value="true"> Available only</label>
+    </form>
+    <p id="search-status" role="status"></p>
+    <ul id="search-results"></ul>
+
+    <form id="lookup" class="circulation-form return-form" autocomplete="off">
+      <label>Book ID <input id="bookId" name="bookId" placeholder="e.g. BK-1042" required pattern="[A-Za-z0-9\-]{1,32}"></label>
       <button type="submit">Show</button>
     </form>
 
@@ -39,6 +48,8 @@
         <thead><tr><th>Barcode</th><th>Shelf location</th><th>Status</th></tr></thead>
         <tbody id="copies"></tbody>
       </table>
+      <button id="reserve" type="button" hidden>Join reservation queue</button>
+      <p id="reserve-status" role="status"></p>
     </article>
   </main>
 

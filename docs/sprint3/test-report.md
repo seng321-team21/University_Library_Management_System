@@ -103,3 +103,7 @@ Integration between the QA modules and PR #64 was also checked locally: `checkou
 - Browser JavaScript under `backend/public/` and `server.js` are not unit-tested.
 - Stores are in memory; database transactions, durable audit and authentication (US-01/02) are not part of Sprint 3.
 - The figures in sections 1–4 were measured on the pull-request branches before merging. After the PRs are merged, the CI run on `develop` is the reference result; its link is added to the Sprint 3 release notes.
+
+## 9. Local PR #64 runtime follow-up
+
+The results above describe the original QA baseline. The [Sprint 3 runtime acceptance audit](runtime-acceptance.md) records the later integrated verification on the local feature branch. It covers the checkout, check-in, and dashboard wiring in F-03 and the working catalog search in F-05. Catalog administration in F-03 and the PR #66 overlap in F-04 remain separate. Local results include automated HTTP tests through `server.js` and browser checks with live responses.

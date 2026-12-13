@@ -25,7 +25,7 @@ async function readJson(req) {
   if (mediaType !== 'application/json') throw new BodyError('Send the request body as application/json.');
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
     if (size > MAX_BODY_BYTES) {
       req.resume();
@@ -82,7 +82,15 @@ export function createCatalogAdminHandler({ authenticate, service }) {
 
   return async (req, res, pathname) => {
     const match = matchCatalogAdminRoute(pathname);
-    if (!match || !match.methods.includes(req.method)) return false;
+    if (!match) return false;
+    const publicRead = match.route === 'books' || match.route === 'book';
+    if (publicRead && req.method === 'GET') return false;
+    if (!match.methods.includes(req.method)) {
+      const methods = publicRead ? ['GET', ...match.methods] : match.methods;
+      res.setHeader('Allow', methods.join(', '));
+      sendProblem(res, 405, 'Method Not Allowed', 'METHOD_NOT_ALLOWED', `${req.method} is not supported on this resource.`);
+      return true;
+    }
 
     res.setHeader('Cache-Control', 'no-store');
     try {
@@ -106,20 +114,20 @@ export function createCatalogAdminHandler({ authenticate, service }) {
       const actor = principal.id;
 
       if (match.route === 'books') {
-        const detail = service.addBook(await readJson(req), actor);
+        const detail = await service.addBook(await readJson(req), actor);
         res.setHeader('Location', `/api/v1/books/${encodeURIComponent(detail.id)}`);
         sendJson(res, 201, detail);
       } else if (match.route === 'bookCopies') {
-        sendJson(res, 201, service.addCopies(id, await readJson(req), actor));
+        sendJson(res, 201, await service.addCopies(id, await readJson(req), actor));
       } else if (match.route === 'book' && req.method === 'PATCH') {
-        sendJson(res, 200, service.updateBook(id, await readJson(req), actor));
+        sendJson(res, 200, await service.updateBook(id, await readJson(req), actor));
       } else if (match.route === 'book') {
-        service.removeBook(id, actor);
+        await service.removeBook(id, actor);
         res.writeHead(204).end();
       } else if (req.method === 'PATCH') {
-        sendJson(res, 200, service.updateCopy(id, await readJson(req), actor));
+        sendJson(res, 200, await service.updateCopy(id, await readJson(req), actor));
       } else {
-        service.removeCopy(id, actor);
+        await service.removeCopy(id, actor);
         res.writeHead(204).end();
       }
     } catch (error) {

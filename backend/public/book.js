@@ -1,5 +1,7 @@
 // US-06: show a book's availability badge, copy counts and shelf location.
 
+import { requestJson } from './circulationUi.js';
+
 const BADGE_LABELS = {
   AVAILABLE: 'Available on shelf',
   ON_LOAN: 'On loan / on hold',
@@ -48,6 +50,9 @@ function render(book) {
     return tr;
   });
   $('copies').replaceChildren(...rows);
+  $('reserve').dataset.bookId = book.id;
+  $('reserve').hidden = book.availableCopies !== 0 || book.availabilityStatus === 'UNAVAILABLE';
+  $('reserve-status').textContent = '';
   $('book').hidden = false;
 }
 
@@ -67,6 +72,52 @@ $('lookup').addEventListener('submit', (event) => {
   const bookId = $('bookId').value.trim();
   history.replaceState(null, '', `?bookId=${encodeURIComponent(bookId)}`);
   load(bookId);
+});
+
+$('search').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const status = $('search-status');
+  const results = $('search-results');
+  const button = event.currentTarget.querySelector('button');
+  button.disabled = true;
+  results.replaceChildren();
+  status.textContent = 'Searching…';
+  try {
+    const params = new URLSearchParams({ query: $('query').value.trim() });
+    if ($('availableOnly').checked) params.set('availableOnly', 'true');
+    const books = await requestJson(`/api/v1/books?${params}`);
+    for (const book of books) {
+      const link = document.createElement('a');
+      link.href = `/?bookId=${encodeURIComponent(book.id)}`;
+      link.textContent = book.title;
+      const row = document.createElement('li');
+      row.append(link, ` — ${book.availableCopies} of ${book.totalCopies} copies available`);
+      results.append(row);
+    }
+    status.textContent = books.length ? '' : 'No books match your search.';
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('reserve').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const status = $('reserve-status');
+  const { bookId } = button.dataset;
+  button.disabled = true;
+  status.textContent = 'Placing reservation…';
+  try {
+    const reservation = await requestJson('/api/v1/reservations', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookId }),
+    });
+    if (button.dataset.bookId === bookId) status.textContent = `Reservation placed. Queue position ${reservation.queuePosition}.`;
+  } catch (error) {
+    if (button.dataset.bookId === bookId) status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 const initial = new URLSearchParams(location.search).get('bookId');

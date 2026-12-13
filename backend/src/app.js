@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
 import { CatalogAdminService } from './catalog/catalogAdminService.js';
 import { createCatalogAdminHandler } from './http/catalogAdminHttp.js';
+import { createCatalogSearchHandler } from './http/catalogSearchHttp.js';
+import { createCirculationHandler } from './http/circulationHttp.js';
 import { createFineSettlementHandler } from './http/fineSettlementHttp.js';
 import { createOverdueLoansHandler } from './http/overdueLoansHttp.js';
 import { sendJson, sendProblem } from './http/problem.js';
+import { createReservationHandler } from './http/reservationHttp.js';
 
 const API_PREFIX = '/api/v1';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -35,11 +38,14 @@ async function serveStatic(res, pathname) {
  * US-03/US-04 catalog management endpoints are active only when `catalogAdmin`
  * supplies an `authenticate(req)` function (see src/http/catalogAdminHttp.js).
  */
-export function createApp({ repository, catalogAdmin, fineSettlement, overdueLoans }) {
+export function createApp({ repository, catalogAdmin, circulation, reservations, fineSettlement, overdueLoans, demoAuth }) {
   const availability = new AvailabilityService(repository);
+  const handleCatalogSearch = createCatalogSearchHandler({ repository });
+  const handleCirculation = circulation && createCirculationHandler(circulation);
+  const handleReservation = reservations && createReservationHandler(reservations);
   const handleCatalogAdmin = catalogAdmin && createCatalogAdminHandler({
     authenticate: catalogAdmin.authenticate,
-    service: new CatalogAdminService({ repository, ...catalogAdmin }),
+    service: catalogAdmin.service ?? new CatalogAdminService({ repository, ...catalogAdmin }),
   });
   const handleFineSettlement = fineSettlement && createFineSettlementHandler(fineSettlement);
   const handleOverdueLoans = overdueLoans && createOverdueLoansHandler(overdueLoans);
@@ -48,14 +54,18 @@ export function createApp({ repository, catalogAdmin, fineSettlement, overdueLoa
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
 
     try {
+      if (demoAuth && await demoAuth.handleRequest(req, res, pathname)) return undefined;
       if (handleCatalogAdmin && await handleCatalogAdmin(req, res, pathname)) return undefined;
+      // The collection POST belongs to catalog administration, when configured.
+      if (req.method !== 'POST' && await handleCatalogSearch?.(req, res, pathname, searchParams)) return undefined;
       if (handleFineSettlement && await handleFineSettlement(req, res, pathname, searchParams)) return undefined;
       if (handleOverdueLoans && await handleOverdueLoans(req, res, pathname, searchParams)) return undefined;
+      if (handleReservation && await handleReservation(req, res, pathname)) return undefined;
 
       const bookMatch = pathname.match(/^\/api\/v1\/books\/([^/]+)\/?$/);
       if (bookMatch) {
         if (req.method !== 'GET') {
-          res.setHeader('Allow', handleCatalogAdmin ? 'GET, PATCH, DELETE' : 'GET');
+          res.setHeader('Allow', 'GET');
           return sendProblem(res, 405, 'Method Not Allowed', 'METHOD_NOT_ALLOWED', `${req.method} is not supported on this resource.`);
         }
         const bookId = decodeURIComponent(bookMatch[1]);
@@ -64,6 +74,8 @@ export function createApp({ repository, catalogAdmin, fineSettlement, overdueLoa
         }
         return sendJson(res, 200, availability.getBookDetail(bookId));
       }
+
+      if (handleCirculation && await handleCirculation(req, res, pathname)) return;
 
       if (pathname.startsWith(API_PREFIX)) {
         return sendProblem(res, 404, 'Not Found', 'ROUTE_NOT_FOUND', `No API route for ${pathname}.`);

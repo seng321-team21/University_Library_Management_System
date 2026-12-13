@@ -74,17 +74,25 @@
 * **Student ID:** 220204044  
 * **GitHub Username:** [@ozankenangungor](https://github.com/ozankenangungor)  
 * **Assigned Role:** **Implementation & Integration Engineer**  
+* **Status:** The Sprint 3 runtime and final audit are verified locally. PR #64 publication, team integration, and formal story acceptance are pending.
 
 ### Responsibilities & Deliverables (Sprint 3)
-* **US-07 — Checkout (`#28`, 8 SP) & US-09 — Check-in (`#30`, 5 SP):** Implemented barcode-based checkout and return orchestration (`checkoutService.js`, `checkinService.js`), delegated eligibility and fine checks, copy-state transitions, reservation fulfillment/allocation, and transaction-scoped auditing.
-* **US-17 — Member Dashboard (`#38`, 5 SP):** Implemented member-scoped loans, due dates, overdue indicators, active reservations, unpaid fines, and accrued-fine previews (`dashboardService.js`).
-* **UI & OpenAPI Integration:** Added protected HTTP handlers (`circulationHttp.js`), browser pages (`circulation.html`, `dashboard.html`), OpenAPI 3.1 updates, and Sprint 2/3 UI/UX prototype exports (`PR #65`).
-* **Verification:** 57 automated tests passed (`99.02%` lines, `97.43%` branches, `95.08%` functions); `OpenAPI Specification Validation` runs [`46876011643`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643) & [`46880909278`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46880909278) passed; approved by SM, Architect, and QA.
+* **US-07 — Checkout (`#28`, 8 SP):** Implemented barcode-based checkout (`checkoutService.js`), delegated eligibility and due-date checks, copy-state transitions, reservation fulfillment, and transaction-scoped auditing.
+* **US-09 — Check-in (`#30`, 5 SP):** Implemented return orchestration (`checkinService.js`), assessed-fine validation, reservation allocation, copy-state transitions, and transaction-scoped auditing.
+* **US-17 — Member Dashboard (`#38`, 5 SP):** Implemented member-scoped loans, due dates, overdue indicators, active reservations, unpaid fines, and a separate accrued-fine preview (`dashboardService.js`).
+* **Runtime, UI & OpenAPI Integration:** Wired the three stories through `server.js` with shared process-local transactions, catalog availability, reservations, fine assessment and settlement, and explicit loopback demo authentication. The live browser pages cover circulation and the member dashboard. The design prototype remains in PR #65.
+* **Verification:** The local runtime audit passed 162 tests on Node.js 22.24.0 with 98.34% line, 95.75% branch, and 97.05% function coverage. Live browser checks exercised checkout, check-in, dashboard, reservations, and session behavior. OpenAPI lint passed with one warning on the planned cancellation operation. [Runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
+* **Published review evidence:** The original feature head passed 57 tests. GitHub Actions OpenAPI validation passed for [`9886283`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643) and [the reviewed feature tip](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46880909278). The Scrum Master, Architect, and QA Engineer approved that PR revision.
 
 ### Evidence Links
 * [PR #64: Add Sprint 3 checkout, check-in, and member dashboard (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/64)
 * [PR #65: Add UI/UX prototypes and user flows (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/65)
 * Issues: [#28](https://github.com/seng321-team21/University_Library_Management_System/issues/28), [#30](https://github.com/seng321-team21/University_Library_Management_System/issues/30), [#38](https://github.com/seng321-team21/University_Library_Management_System/issues/38)
+* Implementation commits: [396a70c](https://github.com/seng321-team21/University_Library_Management_System/commit/396a70cd625667d74c376059191483f92760b1f3), [e8a3b36](https://github.com/seng321-team21/University_Library_Management_System/commit/e8a3b36d2f654a933664735d979c96f5da7f11ff), [d10977e](https://github.com/seng321-team21/University_Library_Management_System/commit/d10977e3164d179592f48dee4d2b05daeb6a8a9a), [4c505a4](https://github.com/seng321-team21/University_Library_Management_System/commit/4c505a408b5668ee7d18e32bf6ad458c183b704a), [e8463f9](https://github.com/seng321-team21/University_Library_Management_System/commit/e8463f9b41f1d96f862460786bb1be71e6676e27), [39e080e](https://github.com/seng321-team21/University_Library_Management_System/commit/39e080ea04483dc2246d3442f6654b951321e1ba), [4ca5baa](https://github.com/seng321-team21/University_Library_Management_System/commit/4ca5baa4d86d741ff51c77943c19b31a7244d9ae), [9886283](https://github.com/seng321-team21/University_Library_Management_System/commit/988628359d33880a511338ae0896c948f7243498).
+
+### Remaining Integration
+
+The default server returns `401` for protected routes. The explicitly enabled demo exercises the integrated workflows with synthetic records. University SSO, database persistence, durable audits, final loan-policy decisions, and formal acceptance of US-07, US-09, and US-17 remain pending.
 
 ---
 

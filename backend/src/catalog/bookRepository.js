@@ -31,8 +31,12 @@ export function normalizeIsbn(isbn) {
 export class BookRepository {
   #books = new Map();
   #copies = new Map();
+  #withdrawnBooks = new Map();
+  #withdrawnCopies = new Map();
+  #retainWithdrawn;
 
-  constructor({ books = [], copies = [] } = {}) {
+  constructor({ books = [], copies = [], retainWithdrawn = false } = {}) {
+    this.#retainWithdrawn = retainWithdrawn;
     books.forEach((book) => this.addBook(book));
     copies.forEach((copy) => this.addCopy(copy));
   }
@@ -43,12 +47,13 @@ export class BookRepository {
 
   addBook(book) {
     if (!book?.id) throw new Error('Book must have an id');
+    if (this.#withdrawnBooks.has(book.id)) throw new Error(`Withdrawn book id: ${book.id}`);
     this.#books.set(book.id, { ...book });
   }
 
   addCopy(copy) {
     if (!copy?.barcode) throw new Error('Copy must have a barcode');
-    if (this.#copies.has(copy.barcode)) throw new Error(`Duplicate barcode: ${copy.barcode}`);
+    if (this.hasBarcode(copy.barcode)) throw new Error(`Duplicate barcode: ${copy.barcode}`);
     if (!this.#books.has(copy.bookId)) throw new Error(`Unknown book for copy: ${copy.bookId}`);
     if (!VALID_STATUSES.has(copy.status)) throw new Error(`Invalid copy status: ${copy.status}`);
     this.#copies.set(copy.barcode, { ...copy });
@@ -66,6 +71,19 @@ export class BookRepository {
     return book ? { ...book } : null;
   }
 
+  findCopyByBarcode(barcode) {
+    const copy = this.#copies.get(barcode);
+    return copy ? { ...copy } : null;
+  }
+
+  listBooks() {
+    return [...this.#books.values()].map((book) => ({ ...book }));
+  }
+
+  listCopies() {
+    return [...this.#copies.values()].map((copy) => ({ ...copy }));
+  }
+
   findCopiesByBookId(bookId) {
     return [...this.#copies.values()]
       .filter((copy) => copy.bookId === bookId)
@@ -74,8 +92,9 @@ export class BookRepository {
 
   // --- Catalog management (US-03, US-04) ---------------------------------
 
+  /** Includes withdrawn identifiers so the catalog's ID allocator cannot reuse them. */
   listBookIds() {
-    return [...this.#books.keys()];
+    return [...this.#books.keys(), ...this.#withdrawnBooks.keys()];
   }
 
   /** Matches ISBNs regardless of hyphens, spaces or letter case ("978-0-13..." = "97801..."). */
@@ -85,13 +104,8 @@ export class BookRepository {
     return null;
   }
 
-  findCopyByBarcode(barcode) {
-    const copy = this.#copies.get(barcode);
-    return copy ? { ...copy } : null;
-  }
-
   hasBarcode(barcode) {
-    return this.#copies.has(barcode);
+    return this.#copies.has(barcode) || this.#withdrawnCopies.has(barcode);
   }
 
   /** Replaces the stored record of an existing book. The id cannot change. */
@@ -110,12 +124,24 @@ export class BookRepository {
   }
 
   removeCopy(barcode) {
+    const copy = this.#copies.get(barcode);
+    if (copy && this.#retainWithdrawn) this.#withdrawnCopies.set(barcode, copy);
     return this.#copies.delete(barcode);
   }
 
-  /** Removes a book together with all of its copies. */
+  /** Removes a book and its copies from the active catalog. The runtime retains withdrawn records. */
   removeBook(id) {
-    for (const [barcode, copy] of this.#copies) if (copy.bookId === id) this.#copies.delete(barcode);
+    for (const [barcode, copy] of this.#copies) if (copy.bookId === id) this.removeCopy(barcode);
+    const book = this.#books.get(id);
+    if (book && this.#retainWithdrawn) this.#withdrawnBooks.set(id, book);
     return this.#books.delete(id);
+  }
+
+  clone({ retainWithdrawn = this.#retainWithdrawn } = {}) {
+    const repository = new BookRepository({ books: this.listBooks(), copies: this.listCopies(), retainWithdrawn });
+    // Withdrawn records are private and never mutated or returned by catalog reads.
+    repository.#withdrawnBooks = new Map(this.#withdrawnBooks);
+    repository.#withdrawnCopies = new Map(this.#withdrawnCopies);
+    return repository;
   }
 }

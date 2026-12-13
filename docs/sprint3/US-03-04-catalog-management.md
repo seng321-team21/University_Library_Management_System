@@ -109,10 +109,10 @@ Content-Type: application/json
 
 ### Integration
 
-- **Authentication.** The routes follow the same opt-in pattern as the circulation routes in PR #64. `createApp({ repository, catalogAdmin: { authenticate } })` turns them on. `authenticate(req)` must return the verified `{ id, role }` from the JWT (US-01), or `null`. Without it, the default server keeps the management routes off and `GET /books/{id}` behaves exactly as before.
-- **Reservations.** `catalogAdmin.reservations.countActiveForBook(bookId)` is optional. When the reservation module (US-11) is merged, passing it activates BR-04-9's queue check.
-- **Audit.** `catalogAdmin.audit.record(entry)` is optional and receives `{ action, actorId, entity, id, at, details }` for every change. It can be connected to the `AUDIT_LOGS` table.
-- **Database.** In the PostgreSQL version (EN-01), removing a book or copy should be a **soft delete** (e.g. a `withdrawn_at` column), so past loans and fines keep their reference. The in-memory repository deletes the records.
+- **Authentication.** Standalone callers can use `createApp({ repository, catalogAdmin: { authenticate } })`. The function returns a verified `{ id, role }` or `null`. The integrated server uses the same demo authentication as circulation. With demo mode disabled, catalog mutations return `401`. Catalog search and book details remain public. The university JWT integration in US-01 remains pending.
+- **Reservations.** `catalogAdmin.reservations.countActiveForBook(bookId)` is optional for standalone callers. The integrated service counts `PENDING` and `CONFIRMED` reservations against the transaction draft, enforcing BR-04-9.
+- **Audit.** `catalogAdmin.audit.record(entry)` receives `{ action, actorId, entity, id, at, details }` for every change. In the integrated runtime, the catalog draft and audit entries publish together after validation. Durable storage in `AUDIT_LOGS` remains pending.
+- **Database.** The integrated in-memory catalog hides withdrawn records from public reads, keeps them internally for historical references, and reserves their identifiers for the life of the process. A PostgreSQL implementation should use a **soft delete** (e.g. a `withdrawn_at` column) to preserve those references durably.
 
 ## How to Test
 

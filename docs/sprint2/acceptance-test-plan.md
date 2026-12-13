@@ -107,6 +107,8 @@ Detailed criteria are in `docs/sprint2/US-06-book-availability-shelf-location.md
 | AT-09-05 | an unknown loan id | check-in is called | `404` |
 | AT-09-06 | — | any check-in | audit record with librarian, time, previous and new state (NFR-05) |
 
+For the local Sprint 3 demo, AT-07-01 uses the provisional 14-calendar-day deadline at 23:59:59 Europe/Istanbul. AT-09-03 verifies the hold and the member's ready-for-pickup dashboard status. US-12 covers separate notification delivery. Audit checks exercise process-local records. See the [Sprint 3 runtime acceptance evidence](../sprint3/runtime-acceptance.md) for these checks and the US-17 dashboard flow.
+
 ## 7. QA-Owned Stories — Refined Test Cases
 
 | Story | Issue | Document | Test cases | Implementation sprint |
