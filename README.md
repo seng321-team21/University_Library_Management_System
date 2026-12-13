@@ -31,7 +31,7 @@ Open `http://127.0.0.1:8080/demo.html`. Use a synthetic account ID and the match
 
 | Account | Role | Starting data |
 |---|---|---|
-| `DEMO-LIBRARIAN` | Librarian | Checkout, check-in, fine settlement, and overdue report |
+| `DEMO-LIBRARIAN` | Librarian | Catalog management, checkout, check-in, fine settlement, and overdue report |
 | `DEMO-ADMIN` | Admin | Overdue report access |
 | `DEMO-STUDENT` | Student | Empty dashboard |
 | `DEMO-ACADEMIC` | Academic staff | Empty dashboard |
@@ -44,6 +44,8 @@ For the reservation flow, the student and academic accounts can queue for `BK-10
 
 Demo mode binds to IPv4 loopback and checks the request host. Browser sign-in sets an opaque, one-hour `HttpOnly`, `SameSite=Strict` cookie. Cookie-authenticated writes require the demo Origin. API clients can use their generated opaque credential as a Bearer credential. Identity and roles come from the server's synthetic accounts. The demo uses local HTTP. University SSO and production authentication remain separate work.
 
+Catalog administration is available through the librarian API. `POST /api/v1/books` adds a book with copies. Search and availability use the same committed catalog as checkout. Removed records remain withdrawn internally for historical references, and the runtime reserves their book IDs and copy barcodes until restart. See the [US-03 and US-04 story document](docs/sprint3/US-03-04-catalog-management.md) for the full set of endpoints and rules.
+
 ## Shared state and provisional policy
 
 The catalog, circulation, reservations, fines, reporting, and dashboard read the same process-local state. Writes run in a single queue against private copies. The runtime publishes the full change after successful business and audit work. An eligibility rejection publishes its rejection audit while discarding the business draft. Dashboard reads use one committed snapshot and the existing fine calculator for previews. A return and a subsequent settlement update the same fine record. Reservation expiry uses the existing pickup window and runs in the write queue, with a demo timer checking every 30 seconds.
@@ -55,7 +57,7 @@ On restart, the demo reloads the sample catalog and synthetic circulation record
 - The existing daily rates are 500 kuruş for students and 300 for academic staff. Supply closure dates with `UNILIB_CLOSED_DAYS` as comma-separated `YYYY-MM-DD` values. Closed days are excluded from fine calculations and leave the due date in place.
 - The existing reservation limits are three active reservations per member and a three-day pickup window. The queue is first come, first served.
 
-The Product Owner still needs to confirm the 14-day duration against the earlier 15-day proposal, the eventual loan-limit settings and policy administration, and whether a due date on a closed day should move. Reservation cancellation remains a Sprint 4 contract placeholder. Catalog administration is tracked separately in PR #66.
+The Product Owner still needs to confirm the 14-day duration against the earlier 15-day proposal, the eventual loan-limit settings and policy administration, and whether a due date on a closed day should move. Reservation cancellation remains a Sprint 4 contract placeholder.
 
 ## Automated testing and continuous integration (Sprint 3)
 
@@ -69,16 +71,17 @@ The coverage artifact contains `test-output.txt`, including the c8 text report. 
 
 | Verified integrated Sprint 3 results | Result |
 |---|---:|
-| Tests passed | 162/162 |
-| Statements | 97.71% |
-| Branches | 95.01% |
-| Functions | 97.05% |
-| Lines | 97.71% |
+| Tests passed | 201/201 |
+| Statements | 97.69–97.70% |
+| Branches | 94.84% |
+| Functions | 97.57% |
+| Lines | 97.69–97.70% |
 
-The integrated run had zero failures and skips. Historical reference from PR #78's earlier baseline was 20 passing tests, 92.94% statement and line coverage, 88.75% branch coverage, and 94.73% function coverage.
+The integrated run had zero failures and skips. It preserves the 162 previously accepted feature tests and the 31 catalog administration tests from PR #66, and adds eight integration tests. Historical reference from PR #78's earlier baseline was 20 passing tests, 92.94% statement and line coverage, 88.75% branch coverage, and 94.73% function coverage.
 
 ## Related documentation
 
 - [OpenAPI contract](docs/openapi.yaml)
 - [Sprint 3 runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
 - [US-06 Book availability and shelf location](docs/sprint2/US-06-book-availability-shelf-location.md)
+- [US-03 and US-04 Catalog management](docs/sprint3/US-03-04-catalog-management.md)

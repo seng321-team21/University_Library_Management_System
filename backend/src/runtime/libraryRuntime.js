@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BookRepository, CopyStatus } from '../catalog/bookRepository.js';
+import { CatalogAdminService } from '../catalog/catalogAdminService.js';
 import { CheckoutError } from '../circulation/checkoutService.js';
 import { createEligibilityCheck, isOpenLoan } from '../circulation/loanEligibility.js';
 import { calculateFine, MemberType, toLibraryDate } from '../fines/fineCalculator.js';
@@ -20,7 +21,7 @@ export function createLibraryRuntime({
     id, name, role, memberType: MemberType[role],
   })]));
   let committed = {
-    books: books.clone(),
+    books: books.clone({ retainWithdrawn: true }),
     loans: new Map(loans.map((loan) => [loan.id, structuredClone(loan)])),
     reservations: reservations.clone(),
     fines: new FineRepository(),
@@ -63,6 +64,12 @@ export function createLibraryRuntime({
           totalUnpaidKurus: (id) => fineService.totalUnpaidKurus(id),
         }),
         audit: (event) => audit('RESERVATION_TRANSITION', event),
+      });
+      const catalogAdminService = new CatalogAdminService({
+        repository: draft.books,
+        reservations: draft.reservations,
+        audit: { record: (event) => events.push(event) },
+        clock: now,
       });
       const tx = {
         findCopyByBarcode: (barcode) => draft.books.findCopyByBarcode(barcode),
@@ -118,7 +125,7 @@ export function createLibraryRuntime({
 
       let value;
       try {
-        value = await work(tx, reservationService);
+        value = await work(tx, reservationService, catalogAdminService);
       } catch (error) {
         if (blockedCheckout && error instanceof CheckoutError && error.code === 'MEMBER_INELIGIBLE') {
           await beforeAudit(structuredClone(blockedCheckout));
@@ -140,6 +147,18 @@ export function createLibraryRuntime({
     findCopiesByBookId: (id) => committed.books.findCopiesByBookId(id),
     listBooks: () => committed.books.listBooks(),
     listCopies: () => committed.books.listCopies(),
+  };
+
+  const runCatalogWrite = (method) => (...args) =>
+    withTransaction((_tx, _reservations, service) => service[method](...args));
+
+  const catalogAdmin = {
+    addBook: runCatalogWrite('addBook'),
+    addCopies: runCatalogWrite('addCopies'),
+    updateBook: runCatalogWrite('updateBook'),
+    updateCopy: runCatalogWrite('updateCopy'),
+    removeBook: runCatalogWrite('removeBook'),
+    removeCopy: runCatalogWrite('removeCopy'),
   };
 
   function dashboardSnapshot() {
@@ -168,6 +187,7 @@ export function createLibraryRuntime({
     appOptions(authenticate) {
       return {
         repository,
+        catalogAdmin: { authenticate, service: catalogAdmin },
         circulation: {
           authenticate,
           checkout: { withTransaction, getDueDate: policy.getDueDate, now },

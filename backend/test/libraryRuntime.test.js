@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { test } from 'node:test';
+import { createApp } from '../src/app.js';
 import { BookRepository } from '../src/catalog/bookRepository.js';
 import { checkoutCopy } from '../src/circulation/checkoutService.js';
 import { checkinCopy } from '../src/circulation/checkinService.js';
 import { getMemberDashboard } from '../src/dashboard/dashboardService.js';
 import { settleFine } from '../src/fines/fineSettlementService.js';
+import { ReservationRepository, ReservationStatus } from '../src/reservations/reservationService.js';
 import { createLibraryRuntime } from '../src/runtime/libraryRuntime.js';
 import { createLoanPolicy } from '../src/runtime/loanPolicy.js';
 
@@ -259,4 +262,76 @@ test('loan duration is configurable by calendar day without shifting a closed du
   assert.equal(policy.getDueDate(null, new Date(FIRST_DAY)).toISOString(), '2026-12-02T20:59:59.000Z');
   assert.throws(() => createLoanPolicy({ loanPeriodDays: 0 }), RangeError);
   assert.throws(() => createLoanPolicy({ closedDays: ['2026-02-30'] }), RangeError);
+});
+
+async function startCatalogApp(t, runtime) {
+  const server = createApp(runtime.appOptions(() => ({ id: STAFF, role: 'LIBRARIAN' })));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return `http://127.0.0.1:${server.address().port}/api/v1`;
+}
+
+test('catalog HTTP audit failure rolls back book and copies and keeps pending writes invisible', { timeout: 10000 }, async (t) => {
+  const entered = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let rejectAudit = true;
+  const runtime = createLibraryRuntime({
+    async beforeAudit(event) {
+      if (event.action === 'BOOK_ADDED' && rejectAudit) {
+        entered.resolve();
+        await release.promise;
+        throw new Error('Injected catalog audit rejection');
+      }
+    },
+  });
+  const base = await startCatalogApp(t, runtime);
+  const add = () => fetch(base + '/books', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: 'Audit Rollback Handbook', author: 'Demo Author', category: 'Integration', isbn: '0-306-40615-2',
+      copies: [{ barcode: 'AUDIT-001', shelfLocation: 'A' }, { barcode: 'AUDIT-002', shelfLocation: 'B' }],
+    }),
+  });
+  const search = async () => (await fetch(base + '/books?query=Audit%20Rollback')).json();
+  const pending = add();
+  try {
+    const auditStarted = await Promise.race([entered.promise.then(() => true), pending.then(() => false)]);
+    assert.equal(auditStarted, true, 'The catalog response completed before audit validation');
+    assert.deepEqual(await search(), []);
+    assert.deepEqual(runtime.getAuditRecords(), []);
+  } finally {
+    release.resolve();
+  }
+  const rejected = await pending;
+  assert.equal(rejected.status, 500);
+  assert.equal((await rejected.json()).code, 'INTERNAL_ERROR');
+  assert.deepEqual(await search(), []);
+  assert.deepEqual(runtime.getAuditRecords(), []);
+
+  rejectAudit = false;
+  const retried = await add();
+  assert.equal(retried.status, 201);
+  const book = await retried.json();
+  assert.equal(book.totalCopies, 2);
+  assert.deepEqual(runtime.getAuditRecords().map(({ action, actorId, id, details }) => ({ action, actorId, id, details })), [
+    { action: 'BOOK_ADDED', actorId: STAFF, id: book.id, details: { barcodes: ['AUDIT-001', 'AUDIT-002'] } },
+  ]);
+});
+
+test('catalog HTTP rejects book removal for a waiting reservation independently of copy status', { timeout: 10000 }, async (t) => {
+  const reservations = new ReservationRepository();
+  reservations.add({ bookId: BOOK, borrowerId: MEMBER, status: ReservationStatus.PENDING });
+  const books = new BookRepository({
+    books: [{ id: BOOK }],
+    copies: [{ bookId: BOOK, barcode: 'COPY-1', shelfLocation: 'A', status: 'MAINTENANCE' }],
+  });
+  const runtime = createLibraryRuntime({ books, reservations });
+  const base = await startCatalogApp(t, runtime);
+  const response = await fetch(`${base}/books/${BOOK}`, { method: 'DELETE' });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, 'BOOK_HAS_ACTIVE_RESERVATIONS');
+  const detail = await fetch(`${base}/books/${BOOK}`);
+  assert.equal((await detail.json()).totalCopies, 1);
+  assert.deepEqual(runtime.getAuditRecords(), []);
 });

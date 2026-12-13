@@ -4,6 +4,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
+import { CatalogAdminService } from './catalog/catalogAdminService.js';
+import { createCatalogAdminHandler } from './http/catalogAdminHttp.js';
 import { createCatalogSearchHandler } from './http/catalogSearchHttp.js';
 import { createCirculationHandler } from './http/circulationHttp.js';
 import { createFineSettlementHandler } from './http/fineSettlementHttp.js';
@@ -33,12 +35,18 @@ async function serveStatic(res, pathname) {
 /**
  * Builds the UniLib HTTP server.
  * US-06 endpoint: GET /api/v1/books/{bookId}
+ * US-03/US-04 catalog management endpoints are active only when `catalogAdmin`
+ * supplies an `authenticate(req)` function (see src/http/catalogAdminHttp.js).
  */
-export function createApp({ repository, circulation, reservations, fineSettlement, overdueLoans, demoAuth }) {
+export function createApp({ repository, catalogAdmin, circulation, reservations, fineSettlement, overdueLoans, demoAuth }) {
   const availability = new AvailabilityService(repository);
   const handleCatalogSearch = createCatalogSearchHandler({ repository });
   const handleCirculation = circulation && createCirculationHandler(circulation);
   const handleReservation = reservations && createReservationHandler(reservations);
+  const handleCatalogAdmin = catalogAdmin && createCatalogAdminHandler({
+    authenticate: catalogAdmin.authenticate,
+    service: catalogAdmin.service ?? new CatalogAdminService({ repository, ...catalogAdmin }),
+  });
   const handleFineSettlement = fineSettlement && createFineSettlementHandler(fineSettlement);
   const handleOverdueLoans = overdueLoans && createOverdueLoansHandler(overdueLoans);
 
@@ -47,7 +55,9 @@ export function createApp({ repository, circulation, reservations, fineSettlemen
 
     try {
       if (demoAuth && await demoAuth.handleRequest(req, res, pathname)) return undefined;
-      if (handleCatalogSearch && await handleCatalogSearch(req, res, pathname, searchParams)) return undefined;
+      if (handleCatalogAdmin && await handleCatalogAdmin(req, res, pathname)) return undefined;
+      // The collection POST belongs to catalog administration, when configured.
+      if (req.method !== 'POST' && await handleCatalogSearch?.(req, res, pathname, searchParams)) return undefined;
       if (handleFineSettlement && await handleFineSettlement(req, res, pathname, searchParams)) return undefined;
       if (handleOverdueLoans && await handleOverdueLoans(req, res, pathname, searchParams)) return undefined;
       if (handleReservation && await handleReservation(req, res, pathname)) return undefined;

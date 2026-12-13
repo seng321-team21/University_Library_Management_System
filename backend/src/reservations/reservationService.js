@@ -85,6 +85,10 @@ export class ReservationRepository {
       .map((r) => ({ ...r }));
   }
 
+  countActiveForBook(bookId) {
+    return this.list((reservation) => reservation.bookId === bookId && ACTIVE.has(reservation.status)).length;
+  }
+
   clone() {
     const repository = new ReservationRepository();
     repository.#reservations = new Map(this.list().map((reservation) => [reservation.id, reservation]));
