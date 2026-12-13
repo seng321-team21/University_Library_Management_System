@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
 import { CatalogAdminService } from './catalog/catalogAdminService.js';
 import { createCatalogAdminHandler } from './http/catalogAdminHttp.js';
+import { createFineSettlementHandler } from './http/fineSettlementHttp.js';
+import { createOverdueLoansHandler } from './http/overdueLoansHttp.js';
 import { sendJson, sendProblem } from './http/problem.js';
 
 const API_PREFIX = '/api/v1';
@@ -33,18 +35,22 @@ async function serveStatic(res, pathname) {
  * US-03/US-04 catalog management endpoints are active only when `catalogAdmin`
  * supplies an `authenticate(req)` function (see src/http/catalogAdminHttp.js).
  */
-export function createApp({ repository, catalogAdmin }) {
+export function createApp({ repository, catalogAdmin, fineSettlement, overdueLoans }) {
   const availability = new AvailabilityService(repository);
   const handleCatalogAdmin = catalogAdmin && createCatalogAdminHandler({
     authenticate: catalogAdmin.authenticate,
     service: new CatalogAdminService({ repository, ...catalogAdmin }),
   });
+  const handleFineSettlement = fineSettlement && createFineSettlementHandler(fineSettlement);
+  const handleOverdueLoans = overdueLoans && createOverdueLoansHandler(overdueLoans);
 
   return createServer(async (req, res) => {
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
 
     try {
       if (handleCatalogAdmin && await handleCatalogAdmin(req, res, pathname)) return undefined;
+      if (handleFineSettlement && await handleFineSettlement(req, res, pathname, searchParams)) return undefined;
+      if (handleOverdueLoans && await handleOverdueLoans(req, res, pathname, searchParams)) return undefined;
 
       const bookMatch = pathname.match(/^\/api\/v1\/books\/([^/]+)\/?$/);
       if (bookMatch) {
