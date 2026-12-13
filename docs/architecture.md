@@ -376,9 +376,11 @@ sequenceDiagram
 ---
 
 ### 3.3 Sequence Diagram 2: Librarian Circulation Checkout & Return Workflow
-This sequence shows the proposed Sprint 3 alignment with [the OpenAPI contract](openapi.yaml), pending team review. Checkout uses a physical copy barcode and borrower ID. Check-in uses the loan ID. Both operations require a verified librarian. The production flow depends on shared authentication, transactional persistence and audit storage, eligibility, reservation allocation, and fine assessment under the existing ADRs.
+This sequence describes the circulation flow in [the OpenAPI contract](openapi.yaml). Checkout uses a physical copy barcode and borrower ID. Check-in uses the loan ID. Both operations require a verified librarian. The diagram shows the target production authentication and persistence boundaries.
 
-The loan policy supplies the due date. The Sprint 2 acceptance plan (AT-07-01) uses 14 days and the original architecture sequence used 15 days. The Product Owner still needs to confirm the duration and the proposed per-member loan limits. US-08 still needs structured eligibility counts and amounts for the checkout UI and coordination for durable blocked-attempt auditing.
+The Sprint 3 demo uses loopback-only authentication with synthetic accounts. Library writes are serialized into private drafts and published atomically with their process-local audit records. The member dashboard reads one committed snapshot. The default server serves the public catalog and rejects protected requests with `401`. University SSO, database transactions across processes, and durable audit storage remain pending.
+
+The provisional loan policy uses a configurable 14 calendar days from AT-07-01, with a deadline of 23:59:59 Europe/Istanbul. The original sequence used 15 days. The Product Owner still needs to confirm the duration, per-member loan limits, and closed-day due-date treatment. The checkout UI shows eligibility reason messages. Structured eligibility counts and amounts remain outside the HTTP contract, and blocked attempts are audited in process memory.
 
 ```mermaid
 sequenceDiagram

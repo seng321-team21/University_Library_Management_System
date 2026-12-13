@@ -74,14 +74,15 @@
 * **Student ID:** 220204044  
 * **GitHub Username:** [@ozankenangungor](https://github.com/ozankenangungor)  
 * **Assigned Role:** **Implementation & Integration Engineer**  
-* **Status:** PR #64 was published for team review. GitHub merge, runtime integration, and story acceptance are pending.
+* **Status:** The Sprint 3 runtime and final audit are verified locally. PR #64 publication, team integration, and formal story acceptance are pending.
 
 ### Responsibilities & Deliverables (Sprint 3)
 * **US-07 — Checkout (`#28`, 8 SP):** Implemented barcode-based checkout (`checkoutService.js`), delegated eligibility and due-date checks, copy-state transitions, reservation fulfillment, and transaction-scoped auditing.
 * **US-09 — Check-in (`#30`, 5 SP):** Implemented return orchestration (`checkinService.js`), assessed-fine validation, reservation allocation, copy-state transitions, and transaction-scoped auditing.
 * **US-17 — Member Dashboard (`#38`, 5 SP):** Implemented member-scoped loans, due dates, overdue indicators, active reservations, unpaid fines, and a separate accrued-fine preview (`dashboardService.js`).
-* **UI & OpenAPI Integration:** Added opt-in protected HTTP handlers (`circulationHttp.js`) and browser pages (`circulation.html`, `dashboard.html`). Aligned the three operations in OpenAPI 3.1 and documented the proposed circulation architecture. Sprint 2/3 UI/UX prototype exports are recorded in PR #65.
-* **Verification:** The feature branch passed 57 automated tests with zero failures or skips. Coverage of eight backend source files was 99.02% lines, 97.43% branches, and 95.08% functions. Browser checks used fixture responses. OpenAPI lint passed with five existing warnings. GitHub Actions OpenAPI validation passed for [`9886283`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643) and [the reviewed feature tip](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46880909278). The Scrum Master, Architect, and QA Engineer approved PR #64.
+* **Runtime, UI & OpenAPI Integration:** Wired the three stories through `server.js` with shared process-local transactions, catalog availability, reservations, fine assessment and settlement, and explicit loopback demo authentication. The live browser pages cover circulation and the member dashboard. The design prototype remains in PR #65.
+* **Verification:** The local runtime audit passed 162 tests on Node.js 22.24.0 with 98.34% line, 95.75% branch, and 97.05% function coverage. Live browser checks exercised checkout, check-in, dashboard, reservations, and session behavior. OpenAPI lint passed with one warning on the planned cancellation operation. [Runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
+* **Published review evidence:** The original feature head passed 57 tests. GitHub Actions OpenAPI validation passed for [`9886283`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643) and [the reviewed feature tip](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46880909278). The Scrum Master, Architect, and QA Engineer approved that PR revision.
 
 ### Evidence Links
 * [PR #64: Add Sprint 3 checkout, check-in, and member dashboard (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/64)
@@ -91,7 +92,7 @@
 
 ### Remaining Integration
 
-The default server leaves the protected routes inactive pending shared authentication, transactional persistence and durable auditing, eligibility, reservation allocation, fine calculation, and member-scoped data reads. Loan policy and the proposed contract alignment require team agreement. Acceptance of US-07, US-09, and US-17 is pending.
+The default server returns `401` for protected routes. The explicitly enabled demo exercises the integrated workflows with synthetic records. University SSO, database persistence, durable audits, final loan-policy decisions, and formal acceptance of US-07, US-09, and US-17 remain pending.
 
 ---
 

@@ -10,6 +10,8 @@ info:
     Protected operations require verified identity. The default server returns
     `401 AUTHENTICATION_REQUIRED` for protected operations. Explicitly enabled
     loopback demo mode accepts opaque demo credentials or a demo session cookie.
+    Both modes start from the same public sample catalog. Demo circulation
+    changes only the catalog state in its own running process.
     Protected responses use `Cache-Control: no-store`. An unsupported method on
     an implemented route returns a `405 METHOD_NOT_ALLOWED` Problem with `Allow`.
 servers:
