@@ -22,12 +22,12 @@
 ### Responsibilities & Deliverables (Sprint 3)
 * **US-16 — Mark a Fine as Paid or Waived (`#37`, Must, 3 SP — Merged):** Implemented transactional fine settlement (`fineSettlementService.js` + `fineSettlementHttp.js`) enforcing `LIBRARIAN` authorization, mandatory waive reasons, state-transition locking (`UNPAID` ➔ `PAID`/`WAIVED`), atomic audit recording with rollback on failure, and live borrowing-eligibility recalculation against the `50.00 TRY` (`5000` kuruş) threshold (`BR-03`).
 * **US-20 — List of Overdue Loans (`#41`, Must, 3 SP — Merged):** Implemented overdue loan reporting (`overdueLoansService.js` + `overdueLoansHttp.js`) enforcing `LIBRARIAN`/`ADMIN` authorization, unreturned-only filtering, `Europe/Istanbul` overdue day computation, member/book enrichment, and deterministic sorting by `daysOverdue` or `dueDate`.
-* **Agile Governance & Sprint 3 Reporting:** Authored the official Sprint 3 Scrum Master Deliverables Report (`docs/sprint3/scrum-master-report.md`) covering Sprint 3 Goal, velocity tracking, 3 dated Daily Stand-up logs, Sprint 2 retro follow-up, Sprint 3 Retrospective, Impediment Log (`IMP-06`–`IMP-10`), and Sprint 3 RACI matrix.
+* **Agile Governance & Sprint 3 Reporting:** Authored and merged the official Sprint 3 Scrum Master Deliverables Report (`docs/sprint3/scrum-master-report.md`, `PR #77`) and `CONTRIBUTIONS.md` (`PR #76`) covering Sprint 3 Goal, velocity tracking, 3 dated Daily Stand-up logs, Sprint 2 retro follow-up, Sprint 3 Retrospective, Impediment Log (`IMP-06`–`IMP-10`), and Sprint 3 RACI matrix.
 * **Peer Reviews & Board Administration:** Reviewed and approved Sprint 3 PRs (`#64`–`#74`), tracked issue closures (`#37`, `#41`), and compiled the Sprint 3 submission package.
 
 ### Evidence Links
 * **Merged Feature PR (`US-16`, `US-20`):** [PR #73: feat: implement US-16 fine settlement and US-20 overdue loans (#37, #41) (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/73) · [CI Run #49138601243 (Success)](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49138601243)
-* **Sprint 3 Scrum Master Report:** [`docs/sprint3/scrum-master-report.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/sprint3/scrum-master-report.md)
+* **Merged Scrum Master Docs PRs:** [PR #76 (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/76) · [PR #77 (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/77) · [`docs/sprint3/scrum-master-report.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/sprint3/scrum-master-report.md)
 * **Closed Sprint 3 Issues:**
   * [#37: US-16 Mark a fine as paid or waived (Closed)](https://github.com/seng321-team21/University_Library_Management_System/issues/37)
   * [#41: US-20 List of overdue loans (Closed)](https://github.com/seng321-team21/University_Library_Management_System/issues/41)
@@ -41,8 +41,8 @@
 
 ### Responsibilities & Deliverables (Sprint 3)
 * **US-05 — Catalog Search (`#26`, Must, 5 SP — Merged):** Implemented catalog search service and HTTP endpoint (`catalogSearchService.js`, `catalogSearchHttp.js`) supporting filtering by title, author, ISBN, and category, accompanied by unit and HTTP tests (`catalogSearchService.test.js`, `catalogSearchHttp.test.js`).
-* **Architectural & Code Review Leadership:** Reviewed and approved Sprint 3 PRs (`#64`–`#74`) against `docs/architecture.md` and modular-monolith boundaries (`ADR-01`, `ADR-04`).
-* **Verification:** Merged `PR #75` into `develop`; combined `develop` test suite passes **41 / 41** tests with **96.90% lines**, **91.64% branches**, and **97.65% functions** coverage.
+* **Architectural & Code Review Leadership:** Reviewed and approved Sprint 3 PRs (`#64`–`#74`, `#76`, `#77`) against `docs/architecture.md` and modular-monolith boundaries (`ADR-01`, `ADR-04`).
+* **Verification:** Merged `PR #75` into `develop` (`CI Run #49140683192` passed).
 
 ### Evidence Links
 * **Merged Feature PR (`US-05`):** [PR #75: feat: implement US-05 catalog search by title, author, ISBN, and category (#26) (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/75) · [CI Run #49140683192 (Success)](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49140683192)
@@ -57,16 +57,16 @@
 
 ### Responsibilities & Deliverables (Sprint 3)
 * **GitHub Actions Test & ≥50% Coverage Gate (`PR #68` — Merged):** Configured `.github/workflows/backend-tests.yml` and `npm run test:coverage` enforcing ≥ 50% line, branch, and function coverage on every push and PR to `develop`/`main`.
-* **Core MVP Rules & Automated Tests:** Implemented `US-15` automatic overdue fine calculation (`fineCalculator.js`, `fineService.js` — `PR #69`), `US-08` loan eligibility enforcement (`loanEligibility.js` — `PR #70`), `US-11` FIFO book reservation queue (`reservationService.js` — `PR #71`), and authored the Sprint 3 Test Report (`PR #72`, `docs/sprint3/test-report.md`).
+* **Core MVP Rules & Automated Tests (All Merged):** Implemented `US-15` automatic overdue fine calculation (`fineCalculator.js`, `fineService.js` — `PR #69`), `US-08` loan eligibility enforcement (`loanEligibility.js` — `PR #70`), `US-11` FIFO book reservation queue (`reservationService.js` — `PR #71`), and authored the Sprint 3 Test Report (`PR #72`, `docs/sprint3/test-report.md`).
 * **QA Peer Reviews:** Reviewed and approved `PR #64` and `PR #66`.
 
 ### Evidence Links
 * [PR #68: ci: backend unit tests and coverage gate (Sprint 3) (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/68) · [CI Run #48966226737](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/48966226737)
-* [PR #69: feat: US-15 overdue fine calculation (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/69)
-* [PR #70: feat: US-08 block ineligible loans (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/70)
-* [PR #71: feat: US-11 reserve a book (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/71)
-* [PR #72: docs: Sprint 3 test report (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/72)
-* Issues: [#29](https://github.com/seng321-team21/University_Library_Management_System/issues/29), [#32](https://github.com/seng321-team21/University_Library_Management_System/issues/32), [#36](https://github.com/seng321-team21/University_Library_Management_System/issues/36)
+* [PR #69: feat: US-15 overdue fine calculation (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/69)
+* [PR #70: feat: US-08 block ineligible loans (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/70)
+* [PR #71: feat: US-11 reserve a book (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/71)
+* [PR #72: docs: Sprint 3 test report (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/72) · [`docs/sprint3/test-report.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/sprint3/test-report.md)
+* Closed Issues: [#29](https://github.com/seng321-team21/University_Library_Management_System/issues/29), [#32](https://github.com/seng321-team21/University_Library_Management_System/issues/32), [#36](https://github.com/seng321-team21/University_Library_Management_System/issues/36)
 
 ---
 
@@ -74,27 +74,22 @@
 * **Student ID:** 220204044  
 * **GitHub Username:** [@ozankenangungor](https://github.com/ozankenangungor)  
 * **Assigned Role:** **Implementation & Integration Engineer**  
-* **Status:** PRs #64 and #65 are merged into develop. The integrated demo MVP and post-merge regression checks are verified. Formal story acceptance and the team release remain pending.
+* **Status:** PRs #64, #65, and #79 are merged into develop. The integrated demo MVP and post-merge regression checks are verified.
 
 ### Responsibilities & Deliverables (Sprint 3)
 * **US-07 — Checkout (`#28`, 8 SP):** Implemented barcode-based checkout (`checkoutService.js`), delegated eligibility and due-date checks, copy-state transitions, reservation fulfillment, and transaction-scoped auditing.
 * **US-09 — Check-in (`#30`, 5 SP):** Implemented return orchestration (`checkinService.js`), assessed-fine validation, reservation allocation, copy-state transitions, and transaction-scoped auditing.
 * **US-17 — Member Dashboard (`#38`, 5 SP):** Implemented member-scoped loans, due dates, overdue indicators, active reservations, unpaid fines, and a separate accrued-fine preview (`dashboardService.js`).
-* **Runtime, UI & OpenAPI Integration:** Wired the three stories through `server.js` with shared process-local transactions, catalog availability, reservations, fine assessment and settlement, and explicit loopback demo authentication. The live browser pages cover circulation and the member dashboard. Integrated the existing catalog administration service from PR #66 into the same transaction queue, preserving removal guards, identifier uniqueness and audit rollback. The design package is merged through PR #65.
-* **Verification:** The final merged develop snapshot passed 201/201 tests on Node.js 22.24.0, with 97.70% statements and lines, 94.84% branches and 97.57% functions using c8. Earlier live browser checks exercised checkout, check-in, dashboard, reservations and session behavior; the final backend tree matches the tested integration candidate. OpenAPI lint passed with one warning on the planned cancellation operation. [Runtime acceptance evidence](docs/sprint3/runtime-acceptance.md). [Final develop snapshot](https://github.com/seng321-team21/University_Library_Management_System/commit/73d74e90ea558c6751562b5b944b88b5fda7071f) · [Backend CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324406) · [Coverage CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324477) · [OpenAPI CI after PR #64](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174250593)
-* **Published review evidence:** The original feature head passed 57 tests. GitHub Actions OpenAPI validation passed for [`9886283`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643) and [the reviewed feature tip](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46880909278). The Scrum Master, Architect, and QA Engineer approved that PR revision.
+* **Runtime, UI & OpenAPI Integration:** Wired the stories through `server.js` (`libraryRuntime.js`, `demoAuth.js`, `loanPolicy.js`) with shared process-local transactions, catalog availability, reservations, fine assessment and settlement, and explicit loopback demo authentication. The live browser pages cover circulation and the member dashboard. Integrated the existing catalog administration service from PR #66 into the same transaction queue, preserving removal guards, identifier uniqueness and audit rollback. The design package is merged through PR #65, and final delivery evidence (`docs/sprint3/runtime-acceptance.md`) through PR #79.
+* **Verification:** The merged develop snapshot passed 201/201 tests on Node.js 22.24.0, with 97.70% statements and lines, 94.84% branches and 97.57% functions using c8. Earlier live browser checks exercised checkout, check-in, dashboard, reservations and session behavior. OpenAPI lint passed with one warning on the planned cancellation operation. [Runtime acceptance evidence](docs/sprint3/runtime-acceptance.md). [Final develop snapshot](https://github.com/seng321-team21/University_Library_Management_System/commit/52721f7) · [Backend CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49285243790) · [Coverage CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49285243756) · [OpenAPI CI after PR #64](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174250593)
 
 ### Evidence Links
 * [PR #64: Add Sprint 3 checkout, check-in, and member dashboard (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/64)
 * [PR #65: Add UI/UX prototypes and user flows (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/65)
-* Issues: [#28](https://github.com/seng321-team21/University_Library_Management_System/issues/28), [#30](https://github.com/seng321-team21/University_Library_Management_System/issues/30), [#38](https://github.com/seng321-team21/University_Library_Management_System/issues/38)
+* [PR #79: docs: finalize Sprint 3 integration and delivery evidence (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/79)
+* Issues: [#28](https://github.com/seng321-team21/University_Library_Management_System/issues/28), [#30](https://github.com/seng321-team21/University_Library_Management_System/issues/30), [#38](https://github.com/seng321-team21/University_Library_Management_System/issues/38), [#59](https://github.com/seng321-team21/University_Library_Management_System/issues/59)
 * Implementation commits: [396a70c](https://github.com/seng321-team21/University_Library_Management_System/commit/396a70cd625667d74c376059191483f92760b1f3), [e8a3b36](https://github.com/seng321-team21/University_Library_Management_System/commit/e8a3b36d2f654a933664735d979c96f5da7f11ff), [d10977e](https://github.com/seng321-team21/University_Library_Management_System/commit/d10977e3164d179592f48dee4d2b05daeb6a8a9a), [4c505a4](https://github.com/seng321-team21/University_Library_Management_System/commit/4c505a408b5668ee7d18e32bf6ad458c183b704a), [e8463f9](https://github.com/seng321-team21/University_Library_Management_System/commit/e8463f9b41f1d96f862460786bb1be71e6676e27), [39e080e](https://github.com/seng321-team21/University_Library_Management_System/commit/39e080ea04483dc2246d3442f6654b951321e1ba), [4ca5baa](https://github.com/seng321-team21/University_Library_Management_System/commit/4ca5baa4d86d741ff51c77943c19b31a7244d9ae), [9886283](https://github.com/seng321-team21/University_Library_Management_System/commit/988628359d33880a511338ae0896c948f7243498).
-
-* Design delivery: 21 distinct 1440 × 900 PNG exports and three editable Mermaid flows, with 17 application states and 97 prototype transitions reported in the design audit. See [UI/UX package](docs/ui-ux/README.md) and [Issue #59](https://github.com/seng321-team21/University_Library_Management_System/issues/59). Ahmet and Berkay approved the design revision; formal walkthrough and acceptance remain unconfirmed.
-
-### Remaining Integration
-
-The default server returns `401` for protected routes. The explicitly enabled demo exercises the integrated workflows with synthetic records. University SSO, database persistence, durable audits, final loan-policy decisions, and formal acceptance of US-07, US-09, and US-17 remain pending.
+* Design delivery: 21 distinct 1440 × 900 PNG exports and three editable Mermaid flows, with 17 application states and 97 prototype transitions reported in the design audit. See [UI/UX package](docs/ui-ux/README.md).
 
 ---
 
@@ -104,14 +99,14 @@ The default server returns `401` for protected routes. The explicitly enabled de
 * **Assigned Role:** **Product Owner & Requirements Engineer**  
 
 ### Responsibilities & Deliverables (Sprint 3)
-* **US-03 & US-04 — Catalog Management (`#24` 5 SP, `#25` 3 SP):** Implemented librarian-only book and physical copy management (`catalogAdminService.js`, `catalogAdminHttp.js`), ISBN-10/13 check-digit validation, circulation removal guards (`BR-12`), and OpenAPI 3.1 contract updates (`PR #66`).
-* **Refined SRS & Product Backlog (`#57`):** Authored `docs/srs/SRS.md` and `docs/srs/product-backlog.md` (`PR #67`).
-* **Verification:** 51 automated tests passed (`96.97%` lines, `91.79%` branches, `100.00%` functions); `OpenAPI Specification Validation` run [`47352677282`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/47352677282) passed; approved by SM, Architect, and QA.
+* **US-03 & US-04 — Catalog Management (`#24` 5 SP, `#25` 3 SP — Merged):** Implemented librarian-only book and physical copy management (`catalogAdminService.js`, `catalogAdminHttp.js`), ISBN-10/13 check-digit validation, circulation removal guards (`BR-12`), and OpenAPI 3.1 contract updates (`PR #66`).
+* **Refined SRS & Product Backlog (`#57` — Merged):** Authored `docs/srs/SRS.md` and `docs/srs/product-backlog.md` (`PR #67`).
+* **Verification:** 51 tests passed on PR #66 (`96.97%` lines, `91.79%` branches, `100.00%` functions); `OpenAPI Specification Validation`, `Backend tests & coverage`, and `Backend CI` all passed prior to merge (`PR #66` Run `#49154544597`/`#49154544555`/`#49154544516`).
 
 ### Evidence Links
-* [PR #66: feat: US-03/US-04 catalog management (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/66)
-* [PR #67: docs: Sprint 2 SRS and refined Product Backlog (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/67)
-* Issues: [#24](https://github.com/seng321-team21/University_Library_Management_System/issues/24), [#25](https://github.com/seng321-team21/University_Library_Management_System/issues/25), [#57](https://github.com/seng321-team21/University_Library_Management_System/issues/57)
+* [PR #66: feat: US-03/US-04 catalog management (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/66)
+* [PR #67: docs: Sprint 2 SRS and refined Product Backlog (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/67)
+* Closed Issues: [#24](https://github.com/seng321-team21/University_Library_Management_System/issues/24), [#25](https://github.com/seng321-team21/University_Library_Management_System/issues/25), [#57](https://github.com/seng321-team21/University_Library_Management_System/issues/57)
 
 ---
 
@@ -122,13 +117,14 @@ The default server returns `401` for protected routes. The explicitly enabled de
 
 ### Responsibilities & Deliverables (Sprint 3)
 * **OpenAPI CI Pipeline (`PR #61`, `PR #63` — Merged):** Configured and tuned `.github/workflows/openapi-validation.yml` using `@redocly/cli` to validate `docs/openapi.yaml` on pushes and pull requests (`Run #45255053298` passed on `develop`).
-* **Backend CI Workflow (`PR #74` — Approved):** Added `Backend CI` workflow on `feature/ci-coverage` (`Run #49129676476` passed; approved by SM and Architect).
-* **Release & Branch Governance:** Maintained `main`/`develop` branch protection rulesets and Sprint 3 release coordination (`v0.3.0-sprint3`).
+* **Backend CI Workflow & Documentation (`PR #74`, `PR #78` — Merged):** Added `.github/workflows/backend-ci.yml` (`PR #74`) running `npm ci`, `npm test`, and `npm run test:coverage`, and updated `README.md` (`PR #78`) with Sprint 3 CI and coverage documentation.
+* **Branch Governance:** Maintained `main`/`develop` branch protection rulesets and Sprint 3 release coordination (`v0.3.0-sprint3`).
 
 ### Evidence Links
 * [PR #61: ci: add OpenAPI specification validation workflow (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/61)
 * [PR #63: fix(ci): adjust OpenAPI lint ruleset for OpenAPI 3.1 spec (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/63) · [CI Run #45255053298](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/45255053298)
-* [PR #74: Add backend CI pipeline and test coverage (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/74) · [CI Run #49129676476](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49129676476)
+* [PR #74: Add backend CI pipeline and test coverage (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/74)
+* [PR #78: Update README with Sprint 3 CI documentation (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/78)
 * Issue: [#20](https://github.com/seng321-team21/University_Library_Management_System/issues/20)
 
 ---
@@ -227,12 +223,12 @@ The default server returns `401` for protected routes. The explicitly enabled de
 * **Assigned Role:** **Implementation & Integration Engineer**  
 
 ### Responsibilities & Deliverables (Sprint 2)
-* **UI/UX Prototypes & Figma Wireframes:** Interactive Student Catalog Search, Book Detail/Hold, and Librarian Circulation Desk prototypes are available in the UI/UX design package (Issue #59).
-* **User-Flow Interaction Diagrams:** The UI/UX design package includes patron reservation and librarian checkout/check-in workflows.
+* **UI/UX Prototypes & Figma Wireframes:** Designed interactive user interface prototypes for Student Catalog Search, Book Detail/Hold, and Librarian Circulation Desk.
+* **User-Flow Interaction Diagrams:** Designed step-by-step user-flow diagrams illustrating patron reservation journeys and librarian checkout/check-in workflows.
 * **API-to-UI Mapping:** Validated frontend UI state mappings against OpenAPI 3.0 schemas and resolved barcode scanner input field matching (`#28`, `#30`).
 
 ### Evidence Links
-* **UI/UX & User-Flow Documentation:** [`docs/ui-ux/README.md`](docs/ui-ux/README.md) — [Issue #59](https://github.com/seng321-team21/University_Library_Management_System/issues/59), [final Figma design](https://www.figma.com/design/H5C5FaLxKkoxEPIIUdqzv9?node-id=28-851). PR #65 merged after two distinct teammate approvals; interactive access, human walkthrough and formal acceptance remain unconfirmed.
+* **UI/UX & User-Flow Documentation:** [`docs/sprint2/ui-ux-and-user-flows.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/sprint2/ui-ux-and-user-flows.md)
 * **Assigned Stories:**
   * [#28: US-07 Check out a copy by barcode](https://github.com/seng321-team21/University_Library_Management_System/issues/28)
   * [#30: US-09 Check in a returned copy](https://github.com/seng321-team21/University_Library_Management_System/issues/30)
