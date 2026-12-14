@@ -107,3 +107,20 @@ Integration between the QA modules and PR #64 was also checked locally: `checkou
 ## 9. Local PR #64 runtime follow-up
 
 The results above describe the original QA baseline. The [Sprint 3 runtime acceptance audit](runtime-acceptance.md) records the later integrated verification on the local feature branch. It covers the checkout, check-in, and dashboard wiring in F-03 and the working catalog search in F-05. Catalog administration in F-03 and the PR #66 overlap in F-04 remain separate. Local results include automated HTTP tests through `server.js` and browser checks with live responses.
+
+## 10. Final integration verification — technical evidence addendum (2026-12-14)
+
+Sections 1–9 preserve the QA branch measurements and findings at the time they were recorded. This addendum records later integration evidence; it does not replace QA or Product Owner sign-off.
+
+Final develop: `73d74e90ea558c6751562b5b944b88b5fda7071f`. PRs #64, #65, #66 and #67 are merged. An independent Node.js 22.24.0 c8 rerun on this snapshot passed 201/201 tests (zero failures, skips or cancellations). Statements 97.70%, branches 94.84%, functions 97.57%, lines 97.70%; all 50% CI gates passed. Fine calculation, fine service, eligibility and reservation service each measured 100% line coverage. OpenAPI lint with struct enabled passed with one warning on planned reservation cancellation. The final design merge does not alter the backend, workflows or contract.
+
+| Historical finding | Final technical status |
+|---|---|
+| F-03 | Resolved for the demo runtime: checkout, check-in, dashboard and catalog administration are wired and exercised through real-server HTTP tests. |
+| F-04 | Resolved: the catalog and circulation changes are merged and share the transaction queue. |
+| F-05 | Resolved: catalog search is reachable and tested, including live availability. Turkish search normalization and load targets remain unverified. |
+| F-06 | Partly addressed: integrated route contracts validate; full production architecture and policy reconciliation remain open. |
+
+The current c8 workflow publishes a text report in test-output.txt; the listed lcov.info artifact is absent. Earlier LCOV statements describe the prior tool configuration, not the current artifact. The final backend includes real-server integration tests; earlier statements about server.js not being unit-tested should not be read as absence of runtime testing. Production SSO, database durability and durable audit storage remain pending. See [runtime acceptance](runtime-acceptance.md).
+
+[Final develop snapshot](https://github.com/seng321-team21/University_Library_Management_System/commit/73d74e90ea558c6751562b5b944b88b5fda7071f) · [Backend CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324406) · [Coverage CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324477) · [OpenAPI CI after PR #64](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174250593)

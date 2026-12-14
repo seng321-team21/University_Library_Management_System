@@ -34,9 +34,9 @@ See [User-flow diagrams and walkthrough](user-flows.md) for the reservation, che
 
 - The prototype uses prepared scenarios and illustrative identities, dates, balances and policy results. The displayed Clean Code and Design Patterns copy records match the catalog seed data.
 - Controls are clickable Figma navigation targets, not live search, authentication, database writes or API calls. The demo session buttons do not grant application roles.
-- Checkout and check-in use the barcode/borrower ID and loan ID concepts proposed in [PR #64](https://github.com/seng321-team21/University_Library_Management_System/pull/64); these API changes are not yet merged into develop.
-- The design distinguishes actual assessed unpaid fines from accrued estimates and shows status labels alongside color. Reservation is offered in the unavailable-copy scenario.
-- Structural verification found 97 valid in-page prototype transitions and all application frames reachable from the starting points. Selected screens were visually reviewed; formal usability testing with students, WCAG conformance, live integration and teammate acceptance remain unverified.
+- Checkout and check-in use the barcode/borrower ID and loan ID contracts delivered in [PR #64](https://github.com/seng321-team21/University_Library_Management_System/pull/64), now merged into develop. The prototype remains illustrative and is not connected to the runtime.
+- The design distinguishes actual assessed unpaid fines from accrued estimates and shows status labels alongside color. Reservation is offered in the illustrated unavailable-copy scenario. The integrated runtime also requires a copy in circulation (ON_LOAN or RESERVED); a title whose copies are all LOST or MAINTENANCE cannot be reserved.
+- Structural verification found 97 valid in-page prototype transitions and all application frames reachable from the starting points. Selected screens were visually reviewed; formal usability testing with students, WCAG conformance, a human Figma walkthrough and formal design acceptance remain unverified. PR #65 received two distinct teammate approvals and was merged.
 - Figma access must be confirmed by the reviewer; exported PNGs are available directly in the repository even if the interactive link requires access.
 
 This package documents the design prototype, not a working MVP.

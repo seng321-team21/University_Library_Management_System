@@ -74,21 +74,23 @@
 * **Student ID:** 220204044  
 * **GitHub Username:** [@ozankenangungor](https://github.com/ozankenangungor)  
 * **Assigned Role:** **Implementation & Integration Engineer**  
-* **Status:** The Sprint 3 runtime and final audit are verified locally. PR #64 publication, team integration, and formal story acceptance are pending.
+* **Status:** PRs #64 and #65 are merged into develop. The integrated demo MVP and post-merge regression checks are verified. Formal story acceptance and the team release remain pending.
 
 ### Responsibilities & Deliverables (Sprint 3)
 * **US-07 — Checkout (`#28`, 8 SP):** Implemented barcode-based checkout (`checkoutService.js`), delegated eligibility and due-date checks, copy-state transitions, reservation fulfillment, and transaction-scoped auditing.
 * **US-09 — Check-in (`#30`, 5 SP):** Implemented return orchestration (`checkinService.js`), assessed-fine validation, reservation allocation, copy-state transitions, and transaction-scoped auditing.
 * **US-17 — Member Dashboard (`#38`, 5 SP):** Implemented member-scoped loans, due dates, overdue indicators, active reservations, unpaid fines, and a separate accrued-fine preview (`dashboardService.js`).
-* **Runtime, UI & OpenAPI Integration:** Wired the three stories through `server.js` with shared process-local transactions, catalog availability, reservations, fine assessment and settlement, and explicit loopback demo authentication. The live browser pages cover circulation and the member dashboard. The design prototype remains in PR #65.
-* **Verification:** The local runtime audit passed 162 tests on Node.js 22.24.0 with 98.34% line, 95.75% branch, and 97.05% function coverage. Live browser checks exercised checkout, check-in, dashboard, reservations, and session behavior. OpenAPI lint passed with one warning on the planned cancellation operation. [Runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
+* **Runtime, UI & OpenAPI Integration:** Wired the three stories through `server.js` with shared process-local transactions, catalog availability, reservations, fine assessment and settlement, and explicit loopback demo authentication. The live browser pages cover circulation and the member dashboard. Integrated the existing catalog administration service from PR #66 into the same transaction queue, preserving removal guards, identifier uniqueness and audit rollback. The design package is merged through PR #65.
+* **Verification:** The final merged develop snapshot passed 201/201 tests on Node.js 22.24.0, with 97.70% statements and lines, 94.84% branches and 97.57% functions using c8. Earlier live browser checks exercised checkout, check-in, dashboard, reservations and session behavior; the final backend tree matches the tested integration candidate. OpenAPI lint passed with one warning on the planned cancellation operation. [Runtime acceptance evidence](docs/sprint3/runtime-acceptance.md). [Final develop snapshot](https://github.com/seng321-team21/University_Library_Management_System/commit/73d74e90ea558c6751562b5b944b88b5fda7071f) · [Backend CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324406) · [Coverage CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174324477) · [OpenAPI CI after PR #64](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/49174250593)
 * **Published review evidence:** The original feature head passed 57 tests. GitHub Actions OpenAPI validation passed for [`9886283`](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46876011643) and [the reviewed feature tip](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/46880909278). The Scrum Master, Architect, and QA Engineer approved that PR revision.
 
 ### Evidence Links
-* [PR #64: Add Sprint 3 checkout, check-in, and member dashboard (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/64)
-* [PR #65: Add UI/UX prototypes and user flows (Approved)](https://github.com/seng321-team21/University_Library_Management_System/pull/65)
+* [PR #64: Add Sprint 3 checkout, check-in, and member dashboard (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/64)
+* [PR #65: Add UI/UX prototypes and user flows (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/65)
 * Issues: [#28](https://github.com/seng321-team21/University_Library_Management_System/issues/28), [#30](https://github.com/seng321-team21/University_Library_Management_System/issues/30), [#38](https://github.com/seng321-team21/University_Library_Management_System/issues/38)
 * Implementation commits: [396a70c](https://github.com/seng321-team21/University_Library_Management_System/commit/396a70cd625667d74c376059191483f92760b1f3), [e8a3b36](https://github.com/seng321-team21/University_Library_Management_System/commit/e8a3b36d2f654a933664735d979c96f5da7f11ff), [d10977e](https://github.com/seng321-team21/University_Library_Management_System/commit/d10977e3164d179592f48dee4d2b05daeb6a8a9a), [4c505a4](https://github.com/seng321-team21/University_Library_Management_System/commit/4c505a408b5668ee7d18e32bf6ad458c183b704a), [e8463f9](https://github.com/seng321-team21/University_Library_Management_System/commit/e8463f9b41f1d96f862460786bb1be71e6676e27), [39e080e](https://github.com/seng321-team21/University_Library_Management_System/commit/39e080ea04483dc2246d3442f6654b951321e1ba), [4ca5baa](https://github.com/seng321-team21/University_Library_Management_System/commit/4ca5baa4d86d741ff51c77943c19b31a7244d9ae), [9886283](https://github.com/seng321-team21/University_Library_Management_System/commit/988628359d33880a511338ae0896c948f7243498).
+
+* Design delivery: 21 distinct 1440 × 900 PNG exports and three editable Mermaid flows, with 17 application states and 97 prototype transitions reported in the design audit. See [UI/UX package](docs/ui-ux/README.md) and [Issue #59](https://github.com/seng321-team21/University_Library_Management_System/issues/59). Ahmet and Berkay approved the design revision; formal walkthrough and acceptance remain unconfirmed.
 
 ### Remaining Integration
 
@@ -230,7 +232,7 @@ The default server returns `401` for protected routes. The explicitly enabled de
 * **API-to-UI Mapping:** Validated frontend UI state mappings against OpenAPI 3.0 schemas and resolved barcode scanner input field matching (`#28`, `#30`).
 
 ### Evidence Links
-* **UI/UX & User-Flow Documentation:** [`docs/ui-ux/README.md`](docs/ui-ux/README.md) — [Issue #59](https://github.com/seng321-team21/University_Library_Management_System/issues/59), [final Figma design](https://www.figma.com/design/H5C5FaLxKkoxEPIIUdqzv9?node-id=28-851). Teammate review pending.
+* **UI/UX & User-Flow Documentation:** [`docs/ui-ux/README.md`](docs/ui-ux/README.md) — [Issue #59](https://github.com/seng321-team21/University_Library_Management_System/issues/59), [final Figma design](https://www.figma.com/design/H5C5FaLxKkoxEPIIUdqzv9?node-id=28-851). PR #65 merged after two distinct teammate approvals; interactive access, human walkthrough and formal acceptance remain unconfirmed.
 * **Assigned Stories:**
   * [#28: US-07 Check out a copy by barcode](https://github.com/seng321-team21/University_Library_Management_System/issues/28)
   * [#30: US-09 Check in a returned copy](https://github.com/seng321-team21/University_Library_Management_System/issues/30)

@@ -1,6 +1,6 @@
 # UniLib — user-flow diagrams
 
-The diagrams describe intended behavior; the Figma prototype navigates between prepared sample states. Backend validation and state changes must be implemented and tested separately.
+The diagrams describe intended behavior; the Figma prototype navigates between prepared sample states. The integrated backend is now implemented and tested separately; the diagrams remain an illustrative design baseline.
 
 ## 1. Search and reservation (US-05, US-06, US-11, US-17)
 
@@ -23,7 +23,7 @@ flowchart TD
     J --> E
 ```
 
-Prototype walkthrough: Login → Member demo → Catalog → Design Patterns → Place reservation → View my library. The available-copy and duplicate-reservation examples demonstrate alternatives.
+Prototype walkthrough: Login → Member demo → Catalog → Design Patterns → Place reservation → View my library. The available-copy and duplicate-reservation examples demonstrate alternatives. Runtime constraint not shown in the historical flow artwork: a reservation additionally requires a copy in circulation (ON_LOAN or RESERVED); a title with only LOST or MAINTENANCE copies is rejected.
 
 ## 2. Checkout (US-07, US-08)
 
