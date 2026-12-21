@@ -3,29 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UniLib - Book Availability</title>
+  <title data-i18n="catalog.title">UniLib - Book Availability</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header>
     <h1>UniLib</h1>
-    <p>Book availability &amp; shelf location</p>
-    <nav aria-label="Library"><a href="/circulation.html">Circulation</a> · <a href="/dashboard.html">Dashboard</a> · <a href="/demo.html">Demo sign-in</a></nav>
+    <p data-i18n="catalog.heading">Book availability &amp; shelf location</p>
+    <nav aria-label="Library" data-i18n-aria-label="nav.label"><a href="/circulation.html" data-i18n="nav.circulation">Circulation</a> · <a href="/dashboard.html" data-i18n="nav.dashboard">Dashboard</a> · <a href="/demo.html" data-i18n="nav.demo">Demo sign-in</a></nav>
+    <div class="language-control" hidden>
+      <label for="language" data-i18n="language.label">Language</label>
+      <select id="language">
+        <option value="en" lang="en">English</option>
+        <option value="tr" lang="tr">Türkçe</option>
+      </select>
+    </div>
   </header>
 
   <main>
     <form id="search" class="circulation-form" method="get">
-      <label for="query">Search catalog</label>
-      <input id="query" name="query" placeholder="Title, author, ISBN or category">
-      <button type="submit">Search</button>
-      <label class="search-filter"><input id="availableOnly" name="availableOnly" type="checkbox" value="true"> Available only</label>
+      <label for="query" data-i18n="catalog.searchLabel">Search catalog</label>
+      <input id="query" name="query" placeholder="Title, author, ISBN or category" data-i18n-placeholder="catalog.searchPlaceholder">
+      <button type="submit" data-i18n="catalog.search">Search</button>
+      <label class="search-filter"><input id="availableOnly" name="availableOnly" type="checkbox" value="true"> <span data-i18n="catalog.availableOnly">Available only</span></label>
     </form>
     <p id="search-status" role="status"></p>
     <ul id="search-results"></ul>
 
     <form id="lookup" class="circulation-form return-form" autocomplete="off">
-      <label>Book ID <input id="bookId" name="bookId" placeholder="e.g. BK-1042" required pattern="[A-Za-z0-9\-]{1,32}"></label>
-      <button type="submit">Show</button>
+      <label><span data-i18n="catalog.bookId">Book ID</span> <input id="bookId" name="bookId" placeholder="e.g. BK-1042" data-i18n-placeholder="catalog.bookIdPlaceholder" required pattern="[A-Za-z0-9\-]{1,32}"></label>
+      <button type="submit" data-i18n="catalog.show">Show</button>
     </form>
 
     <p id="message" role="status" hidden></p>
@@ -38,17 +45,17 @@
       <p id="meta" class="meta"></p>
 
       <dl class="summary">
-        <div><dt>Available copies</dt><dd id="available"></dd></div>
-        <div><dt>Total copies</dt><dd id="total"></dd></div>
-        <div><dt>Shelf location</dt><dd id="shelf"></dd></div>
+        <div><dt data-i18n="catalog.availableCopies">Available copies</dt><dd id="available"></dd></div>
+        <div><dt data-i18n="catalog.totalCopies">Total copies</dt><dd id="total"></dd></div>
+        <div><dt data-i18n="catalog.shelfLocation">Shelf location</dt><dd id="shelf"></dd></div>
       </dl>
 
-      <h3>Copies</h3>
+      <h3 data-i18n="catalog.copies">Copies</h3>
       <table>
-        <thead><tr><th>Barcode</th><th>Shelf location</th><th>Status</th></tr></thead>
+        <thead><tr><th data-i18n="catalog.barcode">Barcode</th><th data-i18n="catalog.shelfLocation">Shelf location</th><th data-i18n="catalog.status">Status</th></tr></thead>
         <tbody id="copies"></tbody>
       </table>
-      <button id="reserve" type="button" hidden>Join reservation queue</button>
+      <button id="reserve" type="button" hidden data-i18n="catalog.reserve">Join reservation queue</button>
       <p id="reserve-status" role="status"></p>
     </article>
   </main>

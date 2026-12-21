@@ -76,3 +76,15 @@ td { overflow-wrap: anywhere; }
   .title-row { flex-direction: column; gap: .5rem; }
   .circulation-form, .circulation-form.return-form, #search { grid-template-columns: 1fr; }
 }
+
+.language-control { margin-top: .75rem; }
+.language-control select {
+  margin-left: .35rem;
+  padding: .35rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.language-control select:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

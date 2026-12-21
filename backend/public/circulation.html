@@ -3,33 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UniLib - Circulation Desk</title>
+  <title data-i18n="circulation.title">UniLib - Circulation Desk</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header>
     <h1>UniLib</h1>
-    <p>Circulation desk</p>
-    <nav aria-label="Library"><a href="/">Catalog</a> · <a href="/dashboard.html">Dashboard</a> · <a href="/demo.html">Demo sign-in</a></nav>
+    <p data-i18n="circulation.heading">Circulation desk</p>
+    <nav aria-label="Library" data-i18n-aria-label="nav.label"><a href="/" data-i18n="nav.catalog">Catalog</a> · <a href="/dashboard.html" data-i18n="nav.dashboard">Dashboard</a> · <a href="/demo.html" data-i18n="nav.demo">Demo sign-in</a></nav>
+    <div class="language-control" hidden>
+      <label for="language" data-i18n="language.label">Language</label>
+      <select id="language">
+        <option value="en" lang="en">English</option>
+        <option value="tr" lang="tr">Türkçe</option>
+      </select>
+    </div>
   </header>
 
   <main>
-    <noscript><p>Enable JavaScript to use the circulation desk.</p></noscript>
+    <noscript><p data-i18n="circulation.noscript">Enable JavaScript to use the circulation desk.</p></noscript>
     <article class="circulation-panel">
-      <h2>Checkout</h2>
+      <h2 data-i18n="circulation.checkout">Checkout</h2>
       <form id="checkout" class="circulation-form" method="post" autocomplete="off">
-        <label>Copy barcode <input name="barcode" required></label>
-        <label>Borrower ID <input name="borrowerId" required></label>
-        <button type="submit" disabled>Check out</button>
+        <label><span data-i18n="circulation.copyBarcode">Copy barcode</span> <input name="barcode" required></label>
+        <label><span data-i18n="circulation.borrowerId">Borrower ID</span> <input name="borrowerId" required></label>
+        <button type="submit" disabled data-i18n="circulation.checkoutButton">Check out</button>
       </form>
       <p id="checkout-status" class="circulation-message" role="status"></p>
     </article>
 
     <article class="circulation-panel">
-      <h2>Check-in</h2>
+      <h2 data-i18n="circulation.checkin">Check-in</h2>
       <form id="checkin" class="circulation-form return-form" method="post" autocomplete="off">
-        <label>Loan ID <input name="loanId" required></label>
-        <button type="submit" disabled>Check in</button>
+        <label><span data-i18n="circulation.loanId">Loan ID</span> <input name="loanId" required></label>
+        <button type="submit" disabled data-i18n="circulation.checkinButton">Check in</button>
       </form>
       <p id="checkin-status" class="circulation-message" role="status"></p>
     </article>

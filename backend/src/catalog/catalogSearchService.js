@@ -9,7 +9,19 @@ export class CatalogSearchError extends Error {
 }
 
 function normalizeText(value) {
-  return String(value ?? '').trim().toLowerCase();
+  return String(value ?? '').trim().normalize('NFC').toLowerCase();
+}
+
+function normalizeTurkish(value) {
+  return String(value ?? '').trim().normalize('NFC').toLocaleLowerCase('tr-TR');
+}
+
+// Match in both modes because the catalog contains both English and Turkish titles.
+// Keep existing English case-insensitive matches while handling dotted/dotless I.
+function matchesText(value, query, exact = false) {
+  const compare = (candidate, term) => exact ? candidate === term : candidate.includes(term);
+  return compare(normalizeText(value), normalizeText(query))
+    || compare(normalizeTurkish(value), normalizeTurkish(query));
 }
 
 function normalizeIsbn(value) {
@@ -18,18 +30,14 @@ function normalizeIsbn(value) {
 
 function matchesQuery(book, rawQuery) {
   if (!rawQuery) return true;
-  const q = normalizeText(rawQuery);
   const qIsbn = normalizeIsbn(rawQuery);
 
-  const title = normalizeText(book.title);
-  const author = normalizeText(book.author);
-  const category = normalizeText(book.category);
   const isbn = normalizeIsbn(book.isbn);
 
   return (
-    title.includes(q)
-    || author.includes(q)
-    || category.includes(q)
+    matchesText(book.title, rawQuery)
+    || matchesText(book.author, rawQuery)
+    || matchesText(book.category, rawQuery)
     || (qIsbn.length > 0 && isbn.includes(qIsbn))
   );
 }
@@ -55,7 +63,7 @@ export function searchCatalog(
   }
 
   const trimmedQuery = query?.trim() ?? '';
-  const trimmedCategory = category?.trim().toLowerCase() ?? '';
+  const trimmedCategory = category?.trim() ?? '';
   const books = repository.listBooks();
   const copies = repository.listCopies();
 
@@ -73,7 +81,7 @@ export function searchCatalog(
   return books
     .filter((book) => {
       if (!matchesQuery(book, trimmedQuery)) return false;
-      if (trimmedCategory && normalizeText(book.category) !== trimmedCategory) return false;
+      if (trimmedCategory && !matchesText(book.category, trimmedCategory, true)) return false;
       const counts = countsByBook.get(book.id) ?? { total: 0, available: 0 };
       if (availableOnly && counts.available === 0) return false;
       return true;

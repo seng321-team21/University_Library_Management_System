@@ -58,3 +58,26 @@ test('US-05: validates repository and search parameters', () => {
     (err) => err instanceof CatalogSearchError && err.code === 'INVALID_SEARCH_QUERY',
   );
 });
+
+test('NFR-09: English and Turkish case-insensitive search preserves Turkish letters', () => {
+  const english = makeRepository();
+  const repository = {
+    listBooks: () => [
+      ...english.listBooks(),
+      { id: 'BK-TR1', title: 'Çalıkuşu', author: 'Reşat Nuri Güntekin', category: 'Türk Edebiyatı', isbn: '9789750719387' },
+      { id: 'BK-TR2', title: 'İstanbul', author: 'Test Author', category: 'Şiir', isbn: '9780000000000' },
+    ],
+    listCopies: english.listCopies,
+  };
+  for (const query of ['çalıkuşu', 'ÇALIKUŞU', 'Çalıkuşu'.normalize('NFD')]) {
+    assert.deepEqual(searchCatalog({ query }, { repository }).map((b) => b.id), ['BK-TR1']);
+  }
+  for (const query of ['İSTANBUL', 'istanbul']) {
+    assert.deepEqual(searchCatalog({ query }, { repository }).map((b) => b.id), ['BK-TR2']);
+  }
+  assert.deepEqual(searchCatalog({ category: 'TÜRK EDEBİYATI' }, { repository }).map((b) => b.id), ['BK-TR1']);
+  assert.deepEqual(searchCatalog({ category: 'SOFTWARE ENGINEERING' }, { repository }).map((b) => b.id), ['BK-1', 'BK-2']);
+  assert.deepEqual(searchCatalog({ query: 'GÜNTEKİN' }, { repository }).map((b) => b.id), ['BK-TR1']);
+  // Accent-insensitive transliteration (e.g. Calikusu) was not agreed in the SRS.
+  assert.deepEqual(searchCatalog({ query: 'Calikusu' }, { repository }), []);
+});

@@ -1,5 +1,7 @@
-import { formatDueDate, formatKurus, requestJson } from './circulationUi.js';
+import { bindText, clearText, initLocalization, translate as t } from './i18n.js';
+import { errorText, formatDueDate, formatKurus, requestJson, UiError } from './circulationUi.js';
 
+initLocalization();
 const $ = (id) => document.getElementById(id);
 const bookTitles = new Map();
 let dashboardRequest;
@@ -21,35 +23,46 @@ function bookLink(bookId) {
 function row(bookId, firstValue, secondValue) {
   const tr = document.createElement('tr');
   tr.insertCell().append(bookLink(bookId));
-  tr.insertCell().textContent = firstValue;
-  tr.insertCell().textContent = secondValue;
+  bindText(tr.insertCell(), firstValue);
+  bindText(tr.insertCell(), secondValue);
   return tr;
 }
 
+function clearDashboard() {
+  $('dashboard').hidden = true;
+  $('loan-rows').replaceChildren();
+  $('reservation-rows').replaceChildren();
+  clearText($('unpaid-fines'));
+  clearText($('fine-preview'));
+}
+
 async function loadDashboard() {
+  dashboardRequest?.abort();
+  clearDashboard();
   dashboardRequest = new AbortController();
   const { signal } = dashboardRequest;
   const status = $('dashboard-status');
   delete status.dataset.state;
-  status.textContent = 'Loading your dashboard…';
+  bindText(status, () => t('dashboard.loading'));
   try {
     const { currentLoans, activeReservations, totalUnpaidFineKurus, accruedFinePreviewKurus } =
       await requestJson('/api/v1/me/dashboard', { signal });
     if (signal.aborted) return;
     if (!Array.isArray(currentLoans) || !Array.isArray(activeReservations)) {
-      throw new Error('The service returned an incomplete dashboard.');
+      throw new UiError('error.dashboardResponse');
     }
 
-    $('unpaid-fines').textContent = formatKurus(totalUnpaidFineKurus);
-    $('fine-preview').textContent = formatKurus(accruedFinePreviewKurus);
+    bindText($('unpaid-fines'), () => formatKurus(totalUnpaidFineKurus));
+    bindText($('fine-preview'), () => formatKurus(accruedFinePreviewKurus));
     for (const loan of currentLoans) {
-      const entry = row(loan.bookId, formatDueDate(loan.dueDate), loan.overdue ? 'Overdue' : 'On time');
+      const entry = row(loan.bookId, () => formatDueDate(loan.dueDate), () => t(loan.overdue ? 'dashboard.overdue' : 'dashboard.onTime'));
       if (loan.overdue) entry.classList.add('overdue-loan');
       $('loan-rows').append(entry);
     }
     for (const reservation of activeReservations) {
-      const label = reservation.status === 'CONFIRMED' ? 'Ready for pickup' : 'Waiting';
-      $('reservation-rows').append(row(reservation.bookId, label, reservation.queuePosition ?? '—'));
+      $('reservation-rows').append(row(reservation.bookId,
+        () => t(reservation.status === 'CONFIRMED' ? 'dashboard.ready' : 'dashboard.waiting'),
+        () => reservation.queuePosition ?? '—'));
     }
 
     $('loan-table').hidden = currentLoans.length === 0;
@@ -57,21 +70,18 @@ async function loadDashboard() {
     $('reservation-table').hidden = activeReservations.length === 0;
     $('empty-reservations').hidden = activeReservations.length > 0;
     $('dashboard').hidden = false;
-    status.textContent = '';
+    clearText(status);
   } catch (error) {
     if (signal.aborted) return;
-    status.textContent = error.message;
+    clearDashboard();
+    bindText(status, () => errorText(error));
     status.dataset.state = 'error';
   }
 }
 
 window.addEventListener('pagehide', () => {
   dashboardRequest?.abort();
-  $('dashboard').hidden = true;
-  $('loan-rows').replaceChildren();
-  $('reservation-rows').replaceChildren();
-  $('unpaid-fines').textContent = '';
-  $('fine-preview').textContent = '';
+  clearDashboard();
 });
 window.addEventListener('pageshow', ({ persisted }) => {
   if (persisted) loadDashboard();

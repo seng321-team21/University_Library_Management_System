@@ -1,5 +1,7 @@
-import { requestJson } from './circulationUi.js';
+import { bindText, clearText, initLocalization, translate as t } from './i18n.js';
+import { errorText, requestJson, UiError } from './circulationUi.js';
 
+initLocalization();
 const form = document.getElementById('sign-in');
 const status = document.getElementById('session-status');
 const signIn = form.querySelector('button');
@@ -8,10 +10,12 @@ const next = document.getElementById('continue');
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (signIn.disabled) return;
   const restoreFocus = document.activeElement === signIn;
   signIn.disabled = true;
   signOut.disabled = true;
   next.hidden = true;
+  clearText(next);
   const { account, credential } = Object.fromEntries(new FormData(form));
   form.elements.credential.value = '';
   try {
@@ -20,18 +24,19 @@ form.addEventListener('submit', async (event) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account: account.trim(), credential: credential.trim() }),
     });
-    status.textContent = `Signed in as ${session.id}.`;
+    bindText(status, () => t('demo.signedIn', { id: session.id }));
     const destination = {
-      LIBRARIAN: ['/circulation.html', 'Open circulation desk'],
-      STUDENT: ['/dashboard.html', 'Open member dashboard'],
-      ACADEMIC_STAFF: ['/dashboard.html', 'Open member dashboard'],
+      LIBRARIAN: ['/circulation.html', 'demo.openCirculation'],
+      STUDENT: ['/dashboard.html', 'demo.openDashboard'],
+      ACADEMIC_STAFF: ['/dashboard.html', 'demo.openDashboard'],
     }[session.role];
     if (destination) {
-      [next.href, next.textContent] = destination;
+      next.href = destination[0];
+      bindText(next, () => t(destination[1]));
       next.hidden = false;
     }
   } catch (error) {
-    status.textContent = error.message;
+    bindText(status, () => errorText(error));
   } finally {
     signIn.disabled = false;
     signOut.disabled = false;
@@ -47,11 +52,12 @@ signOut.addEventListener('click', async () => {
   signOut.disabled = true;
   try {
     const response = await fetch('/demo/session', { method: 'DELETE' });
-    if (response.status !== 204) throw new Error('Sign-out is currently unavailable.');
+    if (response.status !== 204) throw new UiError('error.signOut');
     next.hidden = true;
-    status.textContent = 'Signed out.';
+    clearText(next);
+    bindText(status, () => t('demo.signedOut'));
   } catch (error) {
-    status.textContent = error.message;
+    bindText(status, () => errorText(error));
   } finally {
     signIn.disabled = false;
     signOut.disabled = false;

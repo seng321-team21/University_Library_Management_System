@@ -1,26 +1,14 @@
 // US-06: show a book's availability badge, copy counts and shelf location.
 
-import { requestJson } from './circulationUi.js';
+import { bindText, clearText, initLocalization, translate as t } from './i18n.js';
+import { errorText, requestJson, statusLabel } from './circulationUi.js';
 
-const BADGE_LABELS = {
-  AVAILABLE: 'Available on shelf',
-  ON_LOAN: 'On loan / on hold',
-  UNAVAILABLE: 'Not available',
-};
-
-const COPY_STATUS_LABELS = {
-  AVAILABLE: 'Available',
-  ON_LOAN: 'On loan',
-  RESERVED: 'Held for reservation',
-  MAINTENANCE: 'In maintenance',
-  LOST: 'Lost',
-};
-
+initLocalization();
 const $ = (id) => document.getElementById(id);
 
-function showMessage(text) {
+function showMessage(render) {
   $('book').hidden = true;
-  $('message').textContent = text;
+  bindText($('message'), render);
   $('message').hidden = false;
 }
 
@@ -32,13 +20,14 @@ function cell(text) {
 
 function render(book) {
   $('message').hidden = true;
+  clearText($('message'));
   $('title').textContent = book.title;
   $('meta').textContent = [book.author, book.publisher, book.publicationYear, `ISBN ${book.isbn}`]
     .filter(Boolean).join(' · ');
 
   const badge = $('badge');
   badge.className = `badge ${book.availabilityStatus}`;
-  badge.textContent = BADGE_LABELS[book.availabilityStatus] ?? book.availabilityStatus;
+  bindText(badge, () => statusLabel('availability', book.availabilityStatus));
 
   $('available').textContent = book.availableCopies;
   $('total').textContent = book.totalCopies;
@@ -46,24 +35,28 @@ function render(book) {
 
   const rows = book.copies.map((copy) => {
     const tr = document.createElement('tr');
-    tr.append(cell(copy.barcode), cell(copy.shelfLocation), cell(COPY_STATUS_LABELS[copy.status] ?? copy.status));
+    const status = document.createElement('td');
+    bindText(status, () => statusLabel('copy', copy.status));
+    tr.append(cell(copy.barcode), cell(copy.shelfLocation), status);
     return tr;
   });
   $('copies').replaceChildren(...rows);
   $('reserve').dataset.bookId = book.id;
   $('reserve').hidden = book.availableCopies !== 0 || book.availabilityStatus === 'UNAVAILABLE';
-  $('reserve-status').textContent = '';
+  clearText($('reserve-status'));
   $('book').hidden = false;
 }
 
+let activeLookup;
 async function load(bookId) {
+  activeLookup?.abort();
+  activeLookup = new AbortController();
+  const { signal } = activeLookup;
   try {
-    const res = await fetch(`/api/v1/books/${encodeURIComponent(bookId)}`);
-    const body = await res.json();
-    if (!res.ok) return showMessage(body.detail ?? 'Book could not be loaded.');
-    render(body);
-  } catch {
-    showMessage('The library service is not reachable right now.');
+    const book = await requestJson(`/api/v1/books/${encodeURIComponent(bookId)}`, { signal });
+    if (!signal.aborted) render(book);
+  } catch (error) {
+    if (!signal.aborted) showMessage(() => errorText(error));
   }
 }
 
@@ -79,9 +72,10 @@ $('search').addEventListener('submit', async (event) => {
   const status = $('search-status');
   const results = $('search-results');
   const button = event.currentTarget.querySelector('button');
+  if (button.disabled) return;
   button.disabled = true;
   results.replaceChildren();
-  status.textContent = 'Searching…';
+  bindText(status, () => t('catalog.searching'));
   try {
     const params = new URLSearchParams({ query: $('query').value.trim() });
     if ($('availableOnly').checked) params.set('availableOnly', 'true');
@@ -91,12 +85,15 @@ $('search').addEventListener('submit', async (event) => {
       link.href = `/?bookId=${encodeURIComponent(book.id)}`;
       link.textContent = book.title;
       const row = document.createElement('li');
-      row.append(link, ` — ${book.availableCopies} of ${book.totalCopies} copies available`);
+      const count = document.createElement('span');
+      bindText(count, () => t('catalog.resultCopies', { available: book.availableCopies, total: book.totalCopies }));
+      row.append(link, count);
       results.append(row);
     }
-    status.textContent = books.length ? '' : 'No books match your search.';
+    if (books.length) clearText(status);
+    else bindText(status, () => t('catalog.noResults'));
   } catch (error) {
-    status.textContent = error.message;
+    bindText(status, () => errorText(error));
   } finally {
     button.disabled = false;
   }
@@ -107,14 +104,16 @@ $('reserve').addEventListener('click', async (event) => {
   const status = $('reserve-status');
   const { bookId } = button.dataset;
   button.disabled = true;
-  status.textContent = 'Placing reservation…';
+  bindText(status, () => t('catalog.reserving'));
   try {
     const reservation = await requestJson('/api/v1/reservations', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookId }),
     });
-    if (button.dataset.bookId === bookId) status.textContent = `Reservation placed. Queue position ${reservation.queuePosition}.`;
+    if (button.dataset.bookId === bookId) {
+      bindText(status, () => t('catalog.reservationSuccess', { position: reservation.queuePosition }));
+    }
   } catch (error) {
-    if (button.dataset.bookId === bookId) status.textContent = error.message;
+    if (button.dataset.bookId === bookId) bindText(status, () => errorText(error));
   } finally {
     button.disabled = false;
   }
