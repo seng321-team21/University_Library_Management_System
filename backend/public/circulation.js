@@ -1,6 +1,9 @@
-import { formatDueDate, formatKurus, requestJson } from './circulationUi.js';
+import { bindText, initLocalization, translate as t } from './i18n.js';
+import { errorText, formatDueDate, formatKurus, requestJson, statusLabel, UiError } from './circulationUi.js';
 
-function bindForm(formId, pendingMessage, submit) {
+initLocalization();
+
+function bindForm(formId, pendingKey, submit) {
   const form = document.getElementById(formId);
   const button = form.querySelector('button');
   const status = document.getElementById(`${formId}-status`);
@@ -12,13 +15,14 @@ function bindForm(formId, pendingMessage, submit) {
     const restoreFocus = document.activeElement === button;
     button.disabled = true;
     status.dataset.state = 'pending';
-    status.textContent = pendingMessage;
+    bindText(status, () => t(pendingKey));
     try {
-      status.textContent = await submit(new FormData(form));
+      const render = await submit(new FormData(form));
+      bindText(status, render);
       status.dataset.state = 'success';
       form.reset();
     } catch (error) {
-      status.textContent = error.message;
+      bindText(status, () => errorText(error));
       status.dataset.state = 'error';
     } finally {
       button.disabled = false;
@@ -28,31 +32,34 @@ function bindForm(formId, pendingMessage, submit) {
   button.disabled = false;
 }
 
-bindForm('checkout', 'Checking out…', async (fields) => {
+bindForm('checkout', 'circulation.checkoutPending', async (fields) => {
   const barcode = fields.get('barcode').trim();
   const borrowerId = fields.get('borrowerId').trim();
-  if (!barcode || !borrowerId) throw new Error('Enter a copy barcode and a borrower ID.');
+  if (!barcode || !borrowerId) throw new UiError('error.checkoutFields');
 
   const { loan } = await requestJson('/api/v1/loans/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ barcode, borrowerId }),
   });
-  if (!loan?.id) throw new Error('The service returned no checkout loan ID.');
-  return `Checked out. Loan ${loan.id} is due ${formatDueDate(loan.dueDate)} (Istanbul time). Copy is on loan.`;
+  if (!loan?.id) throw new UiError('error.checkoutResponse');
+  return () => t('circulation.checkoutSuccess', { id: loan.id, due: formatDueDate(loan.dueDate) });
 });
 
-bindForm('checkin', 'Checking in…', async (fields) => {
+bindForm('checkin', 'circulation.checkinPending', async (fields) => {
   const loanId = fields.get('loanId').trim();
-  if (!loanId) throw new Error('Enter a loan ID.');
+  if (!loanId) throw new UiError('error.checkinFields');
 
   const { loan, copyStatus, fine } = await requestJson(`/api/v1/loans/${encodeURIComponent(loanId)}/return`, {
     method: 'PUT',
   });
   if (loan?.status !== 'RETURNED' || !loan.id || !copyStatus) {
-    throw new Error('The service did not confirm the return.');
+    throw new UiError('error.checkinResponse');
   }
-  const copyLabel = copyStatus === 'RESERVED' ? 'held for reservation' : copyStatus.toLowerCase();
-  const fineMessage = fine === null ? 'No fine assessed.' : `Overdue fine of ${formatKurus(fine.amountKurus)} assessed (${fine.chargeableDays} chargeable days at ${formatKurus(fine.dailyRateKurus)} per day).`;
-  return `Returned loan ${loan.id}. Copy is ${copyLabel}. ${fineMessage}`;
+  return () => {
+    const fineMessage = fine === null ? t('circulation.noFine') : t('circulation.fineAssessed', {
+      amount: formatKurus(fine.amountKurus), days: fine.chargeableDays, rate: formatKurus(fine.dailyRateKurus),
+    });
+    return t('circulation.returnSuccess', { id: loan.id, status: statusLabel('copy', copyStatus), fine: fineMessage });
+  };
 });

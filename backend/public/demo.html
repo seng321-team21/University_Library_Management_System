@@ -3,23 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UniLib - Demo Sign-in</title>
+  <title data-i18n="demo.title">UniLib - Demo Sign-in</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header>
     <h1>UniLib</h1>
-    <p>Demo sign-in</p>
-    <nav aria-label="Library"><a href="/">Catalog</a> · <a href="/circulation.html">Circulation</a> · <a href="/dashboard.html">Dashboard</a></nav>
+    <p data-i18n="demo.heading">Demo sign-in</p>
+    <nav aria-label="Library" data-i18n-aria-label="nav.label"><a href="/" data-i18n="nav.catalog">Catalog</a> · <a href="/circulation.html" data-i18n="nav.circulation">Circulation</a> · <a href="/dashboard.html" data-i18n="nav.dashboard">Dashboard</a></nav>
+    <div class="language-control" hidden>
+      <label for="language" data-i18n="language.label">Language</label>
+      <select id="language">
+        <option value="en" lang="en">English</option>
+        <option value="tr" lang="tr">Türkçe</option>
+      </select>
+    </div>
   </header>
   <main>
-    <p>Use a synthetic account and the credential file generated for this demo.</p>
+    <p data-i18n="demo.instructions">Use a synthetic account and the credential file generated for this demo.</p>
     <form id="sign-in" class="circulation-form" method="post" autocomplete="off">
-      <label>Demo account <input name="account" required placeholder="DEMO-STUDENT"></label>
-      <label>Demo credential <input name="credential" type="password" required></label>
-      <button type="submit" disabled>Sign in</button>
+      <label><span data-i18n="demo.account">Demo account</span> <input name="account" required placeholder="DEMO-STUDENT"></label>
+      <label><span data-i18n="demo.credential">Demo credential</span> <input name="credential" type="password" required></label>
+      <button type="submit" disabled data-i18n="demo.signIn">Sign in</button>
     </form>
-    <button id="sign-out" type="button" disabled>Sign out</button>
+    <button id="sign-out" type="button" disabled data-i18n="demo.signOut">Sign out</button>
     <p id="session-status" role="status"></p>
     <a id="continue" hidden></a>
   </main>
