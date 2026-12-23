@@ -17,4 +17,5 @@ desktop.ini
 
 # Log ve geçici dosyalar
 *.log
-*.tmp
+*.tmpcoverage/
+backend/test-output.txt

@@ -1,0 +1,12 @@
+# Launch the whole UniLib backend with one command: docker compose up --build
+services:
+  backend:
+    build:
+      context: ./backend
+    image: unilib-backend:final
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      UNILIB_LOAN_PERIOD_DAYS: "14"
+    restart: unless-stopped
