@@ -10,6 +10,17 @@
 
 ---
 
+# SPRINT 4 DELIVERABLES & CONTRIBUTIONS
+
+## Ozan Kenan Güngör — Implementation & Integration Engineer
+
+* **EN-03 ([#21](https://github.com/seng321-team21/University_Library_Management_System/issues/21), 3 SP):** Added Turkish and English language files and a language selector to the catalog, circulation desk, dashboard and demo sign-in pages. Search now handles Turkish case and Unicode normalization without changing the API contract.
+* **Tests and review:** Added localization unit tests and a Playwright smoke test. [PR #82](https://github.com/seng321-team21/University_Library_Management_System/pull/82) was approved by Eray and Rana and merged into `develop` on 23 December 2026. The merged build passed all 209 Node tests (97.70% backend line coverage); all nine browser checks passed on the PR.
+* **Evidence:** [Implementation commit](https://github.com/seng321-team21/University_Library_Management_System/commit/391874d5b6d3ba6122a734333dd03e725a1ecd77), [merge commit](https://github.com/seng321-team21/University_Library_Management_System/commit/8b67cbf07f2fc250c51727125715c3d02d731862), [post-merge CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/51414127727), [browser CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/50923316230).
+* **Remaining integration:** Recheck checkout, check-in, dashboard and localization once the final authentication, database and Docker environment are ready. See the [integration checklist](docs/sprint4/EN-03-localization.md#final-integration-checklist).
+
+---
+
 # SPRINT 3 DELIVERABLES & CONTRIBUTIONS
 
 ---
