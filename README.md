@@ -2,6 +2,20 @@
 
 Web-based University Library Management System and OpenAPI contract for SENG 321.
 
+## Run with Docker
+
+Requirements: Docker Desktop (or Docker Engine with the Compose plugin).
+
+From the repository root:
+
+```bash
+docker compose up --build
+```
+
+The API and catalog are served at `http://127.0.0.1:8080/`. Stop with `Ctrl+C`, then run `docker compose down` to remove the container.
+
+The image is built from `backend/Dockerfile` (Node.js 22 Alpine, production dependencies only, non-root user, health check on `/`). Configuration is in `docker-compose.yml`; the loan period is set with `UNILIB_LOAN_PERIOD_DAYS` (default 14).
+
 ## Run the backend
 
 Use Node.js 22 to match CI. Run `npm ci` from `backend/` to install the locked dependencies, including the c8 coverage tool.
