@@ -199,6 +199,11 @@ export function createLibraryRuntime({
           placeReservation: (input) => withTransaction((_tx, service) => service.placeReservation(input)),
         },
         fineSettlement: { authenticate, withTransaction, listAllFines: () => committed.fines.list(), now },
+        borrowingHistory: {
+          authenticate,
+          snapshot: dashboardSnapshot,
+          findMember: findBorrower,
+        },
         overdueLoans: {
           authenticate,
           listLoans: () => structuredClone([...committed.loans.values()]),
