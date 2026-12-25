@@ -21,6 +21,16 @@
 
 ---
 
+## Rana Tokmak — Product Owner & Requirements Engineer
+
+* **Student ID:** 220204035 · **GitHub:** [@ranatokmak2001](https://github.com/ranatokmak2001)
+* **US-18 — Borrowing history ([#39](https://github.com/seng321-team21/University_Library_Management_System/issues/39), Could, 2 SP):** Added `GET /api/v1/me/loans/history` for members and `GET /api/v1/members/{memberId}/loans/history` for librarians (`borrowingHistoryService.js`, `borrowingHistoryHttp.js`), wired into the shared runtime snapshot. Returned loans are listed newest first with late-return flags and their fine and settlement status. Admins and other members are refused (NFR-08), and responses are not cached. Added a history panel to the member dashboard and a member lookup to the circulation desk, in Turkish and English, and two returned demo loans for `DEMO-ACADEMIC`.
+* **Tests and E2E report:** 14 new Node tests (13 unit/API tests and a `server.js` integration test covering check-in, a late-return fine and settlement); suite total 223/223 passed. New modules have 100% line coverage. Added the browser E2E test `backend/e2e/borrowing_history_e2e.py` (7/7 checks, both languages, 320 px) and its CI workflow `borrowing-history-e2e.yml`. The 320 px check found a page-overflow defect, which was fixed before submission. Report: [`docs/sprint4/US-18-borrowing-history.md`](docs/sprint4/US-18-borrowing-history.md#test-report).
+* **Product Owner decisions and final backlog:** Recorded decisions D-1 … D-11 in [SRS §9](docs/srs/SRS.md#9-product-owner-decisions). These cover the 14-day loan period, loan limits, fine rates, reservation limits, closed-day due dates and the scope deferred to the next release. Updated the SRS traceability matrix to the delivered system and added the [final release status](docs/srs/product-backlog.md#9-final-release-status-v10) (55 of 87 SP; 53 of 61 Must SP). Reviewed and approved EN-03 ([PR #82](https://github.com/seng321-team21/University_Library_Management_System/pull/82)).
+* **Evidence:** branches `feature/us-18-borrowing-history` and `docs/po-final-decisions`; screenshots in [`docs/sprint4/assets/`](docs/sprint4/assets/).
+
+---
+
 # SPRINT 3 DELIVERABLES & CONTRIBUTIONS
 
 ---
