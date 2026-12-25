@@ -99,3 +99,4 @@ The integrated run had zero failures and skips. It preserves the 162 previously 
 - [Sprint 3 runtime acceptance evidence](docs/sprint3/runtime-acceptance.md)
 - [US-06 Book availability and shelf location](docs/sprint2/US-06-book-availability-shelf-location.md)
 - [US-03 and US-04 Catalog management](docs/sprint3/US-03-04-catalog-management.md)
+- [US-18 Borrowing history (API, UI, tests and E2E report)](docs/sprint4/US-18-borrowing-history.md)

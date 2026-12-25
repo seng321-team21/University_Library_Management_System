@@ -461,3 +461,62 @@ test('server.js catalog admin fails closed in default mode and for verified non-
   }
   assert.equal((await demo.call('GET', '/api/v1/books?category=Integration')).payload.length, 0);
 });
+
+test('server.js US-18 borrowing history follows check-in, fines and settlement, scoped per member', { timeout: 10000 }, async (t) => {
+  const plain = await startServer(t, false);
+  for (const path of ['/api/v1/me/loans/history', `/api/v1/members/${ACADEMIC}/loans/history`]) {
+    assert.equal((await plain.call('GET', path)).status, 401);
+  }
+
+  const { call, signIn } = await startServer(t, true);
+  const staff = await signIn(LIBRARIAN);
+  const admin = await signIn(ADMIN);
+  const student = await signIn(STUDENT);
+  const academic = await signIn(ACADEMIC);
+  const overdue = await signIn(OVERDUE);
+  const history = async (cookie, path = '/api/v1/me/loans/history') => {
+    const result = await call('GET', path, { cookie });
+    assert.equal(result.status, 200);
+    return result.payload;
+  };
+
+  // Seeded demo history: two on-time returns for the academic account; none for the student.
+  const seeded = await history(academic);
+  assert.equal(seeded.memberId, ACADEMIC);
+  assert.deepEqual(seeded.loans.map(({ id }) => id), ['DEMO-LOAN-H2', 'DEMO-LOAN-H1']);
+  assert.ok(seeded.loans.every(({ returnedLate, fine }) => returnedLate === false && fine === null));
+  assert.deepEqual((await history(student)).loans, []);
+  // Returned loans stay out of the dashboard and the overdue report.
+  assert.deepEqual((await call('GET', '/api/v1/me/dashboard', { cookie: academic })).payload.currentLoans, []);
+
+  // A checkout appears in the history only once it is returned.
+  const loan = (await call('POST', '/api/v1/loans/checkout', {
+    cookie: staff, body: { barcode: 'CP-1042-01', borrowerId: STUDENT },
+  })).payload.loan;
+  assert.deepEqual((await history(student)).loans, []);
+  assert.equal((await call('PUT', `/api/v1/loans/${loan.id}/return`, { cookie: staff })).status, 200);
+  const afterReturn = await history(student);
+  assert.equal(afterReturn.loans[0].id, loan.id);
+  assert.equal(afterReturn.loans[0].returnedLate, false);
+
+  // A late return carries its fine, and settlement is reflected in the history.
+  const late = await call('PUT', '/api/v1/loans/DEMO-LOAN-3/return', { cookie: staff });
+  assert.equal(late.status, 200);
+  let overdueHistory = await history(overdue);
+  assert.equal(overdueHistory.loans[0].id, 'DEMO-LOAN-3');
+  assert.equal(overdueHistory.loans[0].returnedLate, true);
+  assert.deepEqual(overdueHistory.loans[0].fine, { id: late.payload.fine.id, status: 'UNPAID', amountKurus: late.payload.fine.amountKurus });
+  await call('POST', `/api/v1/fines/${late.payload.fine.id}/settle`, { cookie: staff, body: { status: 'PAID' } });
+  overdueHistory = await history(overdue);
+  assert.equal(overdueHistory.loans[0].fine.status, 'PAID');
+
+  // Librarian lookup; members and admins cannot read another member's history (NFR-08).
+  const lookup = await history(staff, `/api/v1/members/${OVERDUE}/loans/history`);
+  assert.deepEqual(lookup, overdueHistory);
+  assert.equal((await call('GET', `/api/v1/members/${OVERDUE}/loans/history`, { cookie: student })).status, 403);
+  assert.equal((await call('GET', `/api/v1/members/${OVERDUE}/loans/history`, { cookie: admin })).status, 403);
+  assert.equal((await call('GET', '/api/v1/members/DEMO-NOBODY/loans/history', { cookie: staff })).payload.code, 'MEMBER_NOT_FOUND');
+  // Staff accounts are not borrowers and have no history route of their own.
+  assert.equal((await call('GET', `/api/v1/members/${LIBRARIAN}/loans/history`, { cookie: staff })).status, 404);
+  assert.equal((await call('GET', '/api/v1/me/loans/history', { cookie: staff })).status, 403);
+});

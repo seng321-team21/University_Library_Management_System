@@ -51,6 +51,11 @@ th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(-
 th { color: var(--muted); font-weight: 600; }
 td { overflow-wrap: anywhere; }
 #loan-table th:last-child, #loan-table td:last-child { white-space: nowrap; }
+/* US-18: wide history tables scroll inside their panel on narrow screens. */
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.table-scroll table { min-width: 34rem; }
+#history-table td:nth-child(2), #history-table td:nth-child(3), #history-table td:last-child { overflow-wrap: normal; }
+#history-table td:last-child { white-space: nowrap; }
 
 #message { padding: .6rem .75rem; border-radius: 6px; background: var(--red-bg); color: var(--red); }
 

@@ -40,6 +40,19 @@
       </form>
       <p id="checkin-status" class="circulation-message" role="status"></p>
     </article>
+
+    <article class="circulation-panel">
+      <h2 id="history-heading" data-i18n="circulation.history">Member borrowing history</h2>
+      <form id="history" class="circulation-form return-form" method="get" autocomplete="off">
+        <label><span data-i18n="circulation.memberId">Member ID</span> <input name="memberId" required></label>
+        <button type="submit" disabled data-i18n="circulation.historyButton">Show history</button>
+      </form>
+      <p id="history-status" class="circulation-message" role="status"></p>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="history-heading"><table id="history-table" aria-labelledby="history-heading" hidden>
+        <thead><tr><th scope="col" data-i18n="dashboard.book">Book</th><th scope="col" data-i18n="dashboard.historyBorrowed">Borrowed (Istanbul time)</th><th scope="col" data-i18n="dashboard.historyReturned">Returned (Istanbul time)</th><th scope="col" data-i18n="catalog.status">Status</th><th scope="col" data-i18n="dashboard.historyFine">Fine</th></tr></thead>
+        <tbody id="history-rows"></tbody>
+      </table></div>
+    </article>
   </main>
 
   <script src="/circulation.js" type="module"></script>

@@ -43,6 +43,16 @@
       </article>
 
       <article class="circulation-panel">
+        <h2 id="history-heading" data-i18n="dashboard.history">Borrowing history</h2>
+        <p id="empty-history" hidden data-i18n="dashboard.emptyHistory">You have no returned loans yet.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="history-heading"><table id="history-table" aria-labelledby="history-heading" hidden>
+          <thead><tr><th scope="col" data-i18n="dashboard.book">Book</th><th scope="col" data-i18n="dashboard.historyBorrowed">Borrowed (Istanbul time)</th><th scope="col" data-i18n="dashboard.historyReturned">Returned (Istanbul time)</th><th scope="col" data-i18n="catalog.status">Status</th><th scope="col" data-i18n="dashboard.historyFine">Fine</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table></div>
+        <p id="history-count" class="circulation-message" hidden></p>
+      </article>
+
+      <article class="circulation-panel">
         <h2 data-i18n="dashboard.fines">Fines</h2>
         <dl class="summary dashboard-summary">
           <div><dt data-i18n="dashboard.unpaid">Assessed unpaid fines</dt><dd id="unpaid-fines"></dd></div>

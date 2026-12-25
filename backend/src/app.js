@@ -4,6 +4,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AvailabilityService, BookNotFoundError } from './catalog/availabilityService.js';
+import { createBorrowingHistoryHandler } from './http/borrowingHistoryHttp.js';
 import { CatalogAdminService } from './catalog/catalogAdminService.js';
 import { createCatalogAdminHandler } from './http/catalogAdminHttp.js';
 import { createCatalogSearchHandler } from './http/catalogSearchHttp.js';
@@ -38,7 +39,9 @@ async function serveStatic(res, pathname) {
  * US-03/US-04 catalog management endpoints are active only when `catalogAdmin`
  * supplies an `authenticate(req)` function (see src/http/catalogAdminHttp.js).
  */
-export function createApp({ repository, catalogAdmin, circulation, reservations, fineSettlement, overdueLoans, demoAuth }) {
+export function createApp({
+  repository, catalogAdmin, circulation, reservations, fineSettlement, overdueLoans, borrowingHistory, demoAuth,
+}) {
   const availability = new AvailabilityService(repository);
   const handleCatalogSearch = createCatalogSearchHandler({ repository });
   const handleCirculation = circulation && createCirculationHandler(circulation);
@@ -49,6 +52,7 @@ export function createApp({ repository, catalogAdmin, circulation, reservations,
   });
   const handleFineSettlement = fineSettlement && createFineSettlementHandler(fineSettlement);
   const handleOverdueLoans = overdueLoans && createOverdueLoansHandler(overdueLoans);
+  const handleBorrowingHistory = borrowingHistory && createBorrowingHistoryHandler(borrowingHistory);
 
   return createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
@@ -61,6 +65,7 @@ export function createApp({ repository, catalogAdmin, circulation, reservations,
       if (handleFineSettlement && await handleFineSettlement(req, res, pathname, searchParams)) return undefined;
       if (handleOverdueLoans && await handleOverdueLoans(req, res, pathname, searchParams)) return undefined;
       if (handleReservation && await handleReservation(req, res, pathname)) return undefined;
+      if (handleBorrowingHistory && await handleBorrowingHistory(req, res, pathname, searchParams)) return undefined;
 
       const bookMatch = pathname.match(/^\/api\/v1\/books\/([^/]+)\/?$/);
       if (bookMatch) {

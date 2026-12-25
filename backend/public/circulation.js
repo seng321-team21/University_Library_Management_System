@@ -1,5 +1,6 @@
 import { bindText, initLocalization, translate as t } from './i18n.js';
 import { errorText, formatDueDate, formatKurus, requestJson, statusLabel, UiError } from './circulationUi.js';
+import { assertHistory, renderHistoryRows } from './historyUi.js';
 
 initLocalization();
 
@@ -62,4 +63,21 @@ bindForm('checkin', 'circulation.checkinPending', async (fields) => {
     });
     return t('circulation.returnSuccess', { id: loan.id, status: statusLabel('copy', copyStatus), fine: fineMessage });
   };
+});
+
+bindForm('history', 'circulation.historyPending', async (fields) => {
+  const table = document.getElementById('history-table');
+  const rows = document.getElementById('history-rows');
+  table.hidden = true;
+  rows.replaceChildren();
+
+  const memberId = fields.get('memberId').trim();
+  if (!memberId) throw new UiError('error.historyFields');
+
+  const history = assertHistory(await requestJson(`/api/v1/members/${encodeURIComponent(memberId)}/loans/history`));
+  renderHistoryRows(rows, history.loans);
+  table.hidden = history.loans.length === 0;
+  return () => t(history.totalReturned ? 'circulation.historyLoaded' : 'circulation.historyEmpty', {
+    member: history.memberId, total: history.totalReturned,
+  });
 });
