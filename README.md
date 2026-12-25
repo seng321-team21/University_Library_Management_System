@@ -71,7 +71,7 @@ On restart, the demo reloads the sample catalog and synthetic circulation record
 - The existing daily rates are 500 kuruş for students and 300 for academic staff. Supply closure dates with `UNILIB_CLOSED_DAYS` as comma-separated `YYYY-MM-DD` values. Closed days are excluded from fine calculations and leave the due date in place.
 - The existing reservation limits are three active reservations per member and a three-day pickup window. The queue is first come, first served.
 
-The Product Owner still needs to confirm the 14-day duration against the earlier 15-day proposal, the eventual loan-limit settings and policy administration, and whether a due date on a closed day should move. Reservation cancellation remains a Sprint 4 contract placeholder.
+The Product Owner confirmed these values for the final release (SRS §9, decisions D-1 … D-11): the loan period is 14 days, a due date on a closed day does not move, loan-rule administration (US-19) and reservation cancellation (US-13) move to the next release, and the cancellation endpoint stays in the contract as a placeholder. See the [final release status](docs/srs/product-backlog.md#9-final-release-status-v10).
 
 ## Automated testing and continuous integration (Sprint 3)
 
