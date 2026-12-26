@@ -78,7 +78,7 @@ def run(base, credentials, browser):
     librarian.locator("#checkout [name=barcode]").fill("CP-1042-01")
     librarian.locator("#checkout [name=borrowerId]").fill("DEMO-STUDENT")
     librarian.locator("#checkout button").click()
-    expect(librarian.locator("#checkout-status")).to_contain_text(re.compile(r"\S"))
+    expect(librarian.locator("#checkout-status")).to_contain_text("Checked out")
     status = librarian.locator("#checkout-status").inner_text()
     loan = re.search(r"\bLN-[A-Za-z0-9-]+", status)
     assert loan, f"No loan id in checkout confirmation: {status!r}"
@@ -101,18 +101,20 @@ def run(base, credentials, browser):
     # 6. Librarian returns the loan on time, then the overdue loan (US-09, US-15).
     librarian.locator("#checkin [name=loanId]").fill(loan_id)
     librarian.locator("#checkin button").click()
-    expect(librarian.locator("#checkin-status")).to_contain_text(re.compile(r"\S"))
+    expect(librarian.locator("#checkin-status")).to_contain_text(f"Returned loan {loan_id}")
+    expect(librarian.locator("#checkin-status")).to_contain_text("No fine")
     librarian.locator("#checkin [name=loanId]").fill("DEMO-LOAN-3")
     librarian.locator("#checkin button").click()
-    expect(librarian.locator("#checkin-status")).to_contain_text(re.compile("RESERVED|held|hold", re.I))
-    expect(librarian.locator("#checkin-status")).to_contain_text(re.compile(r"\d"))
+    expect(librarian.locator("#checkin-status")).to_contain_text("Returned loan DEMO-LOAN-3")
+    expect(librarian.locator("#checkin-status")).to_contain_text("Held for reservation")
+    expect(librarian.locator("#checkin-status")).to_contain_text("Overdue fine")
     step("on-time return, then overdue return with assessed fine and copy held for the queue")
 
     # 7. The waiting member picks up the held copy (US-07 + US-11).
     librarian.locator("#checkout [name=barcode]").fill("CP-1043-01")
     librarian.locator("#checkout [name=borrowerId]").fill("DEMO-STUDENT")
     librarian.locator("#checkout button").click()
-    expect(librarian.locator("#checkout-status")).not_to_contain_text(re.compile("error|unavailable", re.I))
+    expect(librarian.locator("#checkout-status")).to_contain_text("Checked out")
     member.reload()
     expect(member.locator("#loan-rows")).to_contain_text(title(base, "BK-1043"))
     step("held copy picked up; it appears on the member dashboard")
