@@ -5,7 +5,7 @@
 | Project | UniLib – University Smart Library & Resource Management System |
 | Deliverable | Final deliverable 2: automated integration and E2E test reports |
 | Author | Türkan Eda Uluçay (QA & Test Automation Engineer) |
-| Code under test | `develop` @ `3417f1e` (after the `v1.0.0-final` tag `6d16321`, documentation-only changes since) |
+| Code under test | `develop` @ `3417f1e` (after the `v1.0.0-final` tag `6d16321`, documentation-only changes since) plus the E2E suite of PR #89 (`b23e7a7`). Cross-check: the same E2E suite also passes on top of PR #87 (US-18; 223 backend tests). |
 | Environment | Node.js 22.24.0 · Python 3 + Playwright 1.63 · headless Chromium 159 · run date 25 December 2026 |
 | Related | [Acceptance test plan](../sprint2/acceptance-test-plan.md) · [NFR & quality measures](../sprint2/nfr-quality-measures.md) · [Sprint 3 test report](../sprint3/test-report.md) · [SonarCloud report](sonarqube-report.md) |
 
@@ -17,7 +17,7 @@
 | Integration | HTTP routes through `createApp`, the shared library runtime and the real server entry point (`backend/test`) | 63 | **63 passed** |
 | API E2E | Real `node src/server.js` process in demo mode, complete journeys over HTTP only (`backend/e2e/mvp.e2e.test.js`, `npm run test:e2e`) | 29 | **29 passed** (3 consecutive runs, no flakiness) |
 | Browser E2E – MVP | Real server + Chromium: member and librarian journeys through the actual pages (`backend/e2e/mvp_browser_e2e.py`) | 9 checks | **9 passed** (5 consecutive runs) |
-| Browser E2E – localization | EN-03 regression (`backend/e2e/localization_smoke.py`, Ozan) | 3 checks | **passed** |
+| Browser E2E – localization | EN-03 regression (`backend/e2e/localization_smoke.py`, Ozan) | 9 checkpoints | **9 passed** |
 | Coverage of `backend/src` (unit + integration) | c8 | – | **97.70 % lines, 94.79 % branches, 97.60 % functions** (gate 50 %) |
 
 All automated levels pass. One open finding concerns the delivery rather than the code: the Docker image starts without the sign-in that the demo needs (F-1). See section 6.
@@ -83,7 +83,7 @@ The remaining 146 tests are unit tests of the services, including the QA-owned r
 8. Catalog, book and dashboard pages fit a 390 px screen (no horizontal overflow)
 9. No unhandled JavaScript errors during the whole run
 
-**Localization (EN-03)**: Turkish/English switching, fine currency translation and 320 px views in both languages passed.
+**Localization (EN-03)**: all 9 checkpoints passed – Turkish/English switching and persistence, no replay of reservations or checkouts on language switch, localized errors, checkout and return messages, fine currency translation, dashboard privacy after sign-out, and 320 px views in both languages.
 
 ## 6. Findings
 
