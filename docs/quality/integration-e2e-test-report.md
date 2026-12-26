@@ -16,7 +16,7 @@
 | Unit | Business services in isolation (`backend/test`, `npm test`) | 146 | **146 passed** |
 | Integration | HTTP routes through `createApp`, the shared library runtime and the real server entry point (`backend/test`) | 63 | **63 passed** |
 | API E2E | Real `node src/server.js` process in demo mode, complete journeys over HTTP only (`backend/e2e/mvp.e2e.test.js`, `npm run test:e2e`) | 29 | **29 passed** (3 consecutive runs, no flakiness) |
-| Browser E2E – MVP | Real server + Chromium: member and librarian journeys through the actual pages (`backend/e2e/mvp_browser_e2e.py`) | 9 checks | **9 passed** (2 consecutive runs) |
+| Browser E2E – MVP | Real server + Chromium: member and librarian journeys through the actual pages (`backend/e2e/mvp_browser_e2e.py`) | 9 checks | **9 passed** (5 consecutive runs) |
 | Browser E2E – localization | EN-03 regression (`backend/e2e/localization_smoke.py`, Ozan) | 3 checks | **passed** |
 | Coverage of `backend/src` (unit + integration) | c8 | – | **97.70 % lines, 94.79 % branches, 97.60 % functions** (gate 50 %) |
 
