@@ -11,7 +11,8 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "test:coverage": "c8 --reporter=text --all --include=src/**/*.js --check-coverage --lines=50 --functions=50 --branches=50 --statements=50 node --test \"test/**/*.test.js\""
+    "test:coverage": "c8 --reporter=text --all --include=src/**/*.js --check-coverage --lines=50 --functions=50 --branches=50 --statements=50 node --test \"test/**/*.test.js\"",
+    "test:e2e": "node --test \"e2e/**/*.e2e.test.js\""
   },
   "devDependencies": {
     "c8": "^12.0.0"
