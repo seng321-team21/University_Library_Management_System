@@ -6,6 +6,10 @@ import { createLoanPolicy } from './runtime/loanPolicy.js';
 
 const port = Number(process.env.PORT ?? 8080);
 const demoEnabled = process.env.UNILIB_DEMO_AUTH === '1';
+const containerDemo = process.env.UNILIB_DEMO_CONTAINER === '1';
+if (containerDemo && !demoEnabled) {
+  throw new Error('UNILIB_DEMO_CONTAINER requires UNILIB_DEMO_AUTH=1.');
+}
 const closedDays = process.env.UNILIB_CLOSED_DAYS?.trim();
 const policy = createLoanPolicy({
   loanPeriodDays: process.env.UNILIB_LOAN_PERIOD_DAYS === undefined ? undefined : Number(process.env.UNILIB_LOAN_PERIOD_DAYS),
@@ -17,7 +21,8 @@ const demoAuth = demoEnabled ? await createDemoAuth({
   accountIds: DEMO_PRINCIPALS.map(({ id }) => id),
   findPrincipal: runtime.findPrincipal,
 }) : null;
-const demoHost = demoEnabled ? '127.0.0.1' : undefined;
+// Compose publishes the container listener on the host's loopback only.
+const demoHost = demoEnabled ? (containerDemo ? '0.0.0.0' : '127.0.0.1') : undefined;
 const server = createApp({ ...runtime.appOptions(demoAuth?.authenticate ?? (() => null)), demoAuth });
 
 process.once('SIGINT', () => server.close());

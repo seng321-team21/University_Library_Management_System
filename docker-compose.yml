@@ -5,8 +5,14 @@ services:
       context: ./backend
     image: unilib-backend:final
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       PORT: "8080"
       UNILIB_LOAN_PERIOD_DAYS: "14"
+      UNILIB_DEMO_AUTH: "1"
+      UNILIB_DEMO_CONTAINER: "1"
+      UNILIB_DEMO_CREDENTIALS_DIR: /tmp/unilib-demo-credentials
+    # Fresh private credentials on each container start, never in the image.
+    tmpfs:
+      - /tmp:mode=1777
     restart: unless-stopped
