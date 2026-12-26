@@ -65,6 +65,17 @@ def verify(base, credentials, browser):
     language("tr")
     print("PASS: localized book lookup errors change language without another lookup")
 
+    api_requests = []
+    def record_api(request):
+        if "/api/v1/" in request.url:
+            api_requests.append(request.url)
+    page.on("request", record_api)
+    navigate("/?bookId=%2e%2e")
+    expect(page.locator("#message")).to_contain_text("Kitap ID")
+    assert not api_requests, api_requests
+    page.remove_listener("request", record_api)
+    print("PASS: malformed book ID in URL rejected before any API request")
+
     navigate("/dashboard.html")
     expect(page.locator("#dashboard-status")).to_contain_text("oturum açın")
     expect(page.locator("#dashboard")).to_be_hidden()

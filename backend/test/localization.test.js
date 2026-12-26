@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import { bindText, clearText, getLanguage, initLocalization, LANGUAGE_STORAGE_KEY, messages, preferredLanguage, translate } from '../public/i18n.js';
-import { formatDueDate, formatKurus, problemError, statusLabel } from '../public/circulationUi.js';
+import { formatDueDate, formatKurus, problemError, requestJson, statusLabel } from '../public/circulationUi.js';
 import { createApp } from '../src/app.js';
 import { BookRepository } from '../src/catalog/bookRepository.js';
 
@@ -150,4 +150,18 @@ test('EN-03: switching language re-renders bound results without changing input 
       else delete globalThis[name];
     }
   }
+});
+
+test('JSON helper rejects unsafe destinations before fetch and preserves valid local requests', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ ok: true }) }));
+  for (const path of ['https://example.invalid/books', '//example.invalid', '/api/v1/books/../loans',
+    '/api/v1/books/%2e%2e', '/api/v1/books/a%2Fb', '/api/v1/books/x#fragment', '/api/v1/books/x\\y']) {
+    await assert.rejects(requestJson(path), { name: 'UiError' });
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(await requestJson('/api/v1/books?query=Clean+Code'), { ok: true });
+  assert.deepEqual(await requestJson('/api/v1/members/DEMO-STUDENT/loans/history'), { ok: true });
+  assert.deepEqual(await requestJson('/demo/session', { method: 'POST' }), { ok: true });
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.deepEqual(fetch.mock.calls[2].arguments[1], { method: 'POST', mode: 'same-origin', redirect: 'error' });
 });

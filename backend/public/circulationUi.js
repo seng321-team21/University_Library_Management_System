@@ -32,9 +32,14 @@ export function problemError(status, body) {
 }
 
 export async function requestJson(path, options) {
+  // Only local API routes and the local demo sign-in are valid destinations.
+  // Reject traversal, encoded path separators and external URLs before fetch.
+  if (typeof path !== 'string' || !/^\/(?:api\/v1\/[A-Za-z0-9-]+(?:\/[A-Za-z0-9-]+)*|demo\/session)(?:\?[^#\r\n]*)?$/.test(path)) {
+    throw new UiError('error.generic');
+  }
   let response;
   try {
-    response = await fetch(path, options);
+    response = await fetch(path, { ...options, mode: 'same-origin', redirect: 'error' });
   } catch (error) {
     if (options?.signal?.aborted) throw error;
     throw new UiError('error.network');
