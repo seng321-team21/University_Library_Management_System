@@ -230,7 +230,7 @@ A story is done when:
 
 ## 9. Final Release Status (v1.0)
 
-Status on 25 December 2026, from merged pull requests on `develop`. A story is **Done** when its code and tests are merged and its acceptance criteria pass in CI.
+Status on 27 December 2026, from merged pull requests on `develop`. A story is **Done** when its code and tests are merged and its acceptance criteria pass in CI.
 
 | ID | Issue | Story | MoSCoW | SP | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -246,7 +246,7 @@ Status on 25 December 2026, from merged pull requests on `develop`. A story is *
 | US-16 | #37 | Mark a fine as paid or waived | Must | 3 | ✅ Done | PR #73 |
 | US-17 | #38 | Member dashboard | Must | 5 | ✅ Done | PR #64 |
 | US-20 | #41 | List of overdue loans | Must | 3 | ✅ Done | PR #73 |
-| US-18 | #39 | Borrowing history | Could | 2 | ✅ Done | branch `feature/us-18-borrowing-history`, [story doc](../sprint4/US-18-borrowing-history.md) |
+| US-18 | #39 | Borrowing history | Could | 2 | ✅ Done | PR #87, [story doc](../sprint4/US-18-borrowing-history.md) |
 | US-01 | #22 | Log in with university account | Must | 5 | ◐ Partial | Demo sign-in with synthetic accounts and server-side sessions (PR #64); university SSO not built |
 | US-02 | #23 | Assign roles to users | Must | 3 | ◐ Partial | Four roles enforced on every endpoint; roles come from the demo accounts, no admin role editor |
 | US-10 | #31 | Renew a loan online | Should | 3 | Next release | — |
@@ -260,7 +260,7 @@ Status on 25 December 2026, from merged pull requests on `develop`. A story is *
 | Enabler | Issue | Status | Evidence |
 |---|---|---|---|
 | EN-01 Project skeleton and DB schema | #19 | ◐ Partial | Node.js modular monolith and ERD (`docs/architecture.md`); runs on an in-memory store, PostgreSQL not wired |
-| EN-02 Docker Compose and CI | #20 | ✅ Done | `docker compose up --build` (PR #84); CI test, coverage, OpenAPI, browser and SonarCloud workflows |
+| EN-02 Docker Compose and CI | #20 | ✅ Done | `docker compose up --build` (PRs #84, #90); Docker smoke, CI test, coverage, OpenAPI, browser and SonarCloud workflows |
 | EN-03 TR/EN localization | #21 | ✅ Done | PR #82 |
 
 ### Totals
@@ -275,7 +275,7 @@ Status on 25 December 2026, from merged pull requests on `develop`. A story is *
 
 ### Product Owner notes for the review
 
-- The **MVP goal is met**: a member can search, see availability, reserve, borrow, return, pay fines and see their dashboard and history; librarians run circulation and the catalog from one screen with the rules applied automatically.
+- The **MVP goal is met**: a member can search, see availability, reserve, borrow, return and see their dashboard, fines and history; librarians run circulation, catalog administration and fine settlement with the rules applied automatically.
 - The two partial Must stories are about identity, not library behavior: the demo sign-in stands in for university SSO so every role can be shown live. Real SSO and a database (EN-01) are the first items for the next release.
 - Should items were deliberately left for the next release so the team could finish every Must rule with tests (SRS §9).
-- Board hygiene: issues #28, #30 and #38 are delivered by PR #64 but were not closed automatically; they can be closed with a link to PR #64.
+- Board hygiene: issues #28, #30 and #38 are closed with PR #64 acceptance evidence.
