@@ -45,6 +45,20 @@
 
 ---
 
+## 4. Eray Yıldırım — DevOps & CI/CD Infrastructure Engineer
+
+* **Student ID:** 220201026 · **GitHub:** [@erayinyo07](https://github.com/erayinyo07)
+* **Docker packaging:** Added `backend/Dockerfile` (Node.js 22 Alpine, production dependencies only with `npm ci --omit=dev --ignore-scripts`, non-root `node` user, health check on `/`), `backend/.dockerignore` and `docker-compose.yml`. The whole application starts with one command, `docker compose up --build`, on port 8080. Verified on Windows 11 with Docker Desktop (WSL 2 backend): the image built, the container started, and the catalog page loaded at `http://127.0.0.1:8080/`.
+* **Docker documentation:** Added the "Run with Docker" section to the README ([PR #85](https://github.com/seng321-team21/University_Library_Management_System/pull/85)).
+* **Browser E2E run:** Installed Playwright with Chromium on Windows and ran `backend/e2e/localization_smoke.py`, which finished with `EN-03 BROWSER SMOKE: PASS`.
+* **SonarCloud integration:** Set up the SonarCloud project under the `seng321-team21` organization, added `sonar-project.properties` and `.github/workflows/sonarcloud.yml`. The workflow runs `npm run test:coverage` with LCOV output and uploads the report to SonarCloud. Automatic analysis was turned off so that the CI analysis is the single source of results.
+* **Static analysis fixes:** Worked through the findings on [PR #84](https://github.com/seng321-team21/University_Library_Management_System/pull/84): pinned `SonarSource/sonarqube-scan-action` to a commit SHA, and added `--ignore-scripts` to `npm ci` in the workflow and the Dockerfile. The final PR #84 analysis passed the quality gate with 0 open security, reliability and maintainability issues and 96.8% coverage.
+* **SonarQube report:** Wrote [`docs/quality/sonarqube-report.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/quality/sonarqube-report.md) with the quality gate result, issue counts, coverage and duplication figures ([PR #86](https://github.com/seng321-team21/University_Library_Management_System/pull/86)).
+* **Release:** Created the release tag `v1.0.0-final` on the merge commit of PR #84 (`6d16321`).
+* **Evidence:** [PR #84](https://github.com/seng321-team21/University_Library_Management_System/pull/84), [PR #85](https://github.com/seng321-team21/University_Library_Management_System/pull/85), [PR #86](https://github.com/seng321-team21/University_Library_Management_System/pull/86), [SonarCloud project](https://sonarcloud.io/project/overview?id=seng321-team21_University_Library_Management_System)
+
+---
+
 # SPRINT 3 DELIVERABLES & CONTRIBUTIONS
 
 ---
