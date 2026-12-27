@@ -1,0 +1,42 @@
+name: Localization browser smoke (EN-03)
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'backend/public/**'
+      - 'backend/src/**'
+      - 'backend/e2e/localization_smoke.py'
+      - '.github/workflows/localization-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  localization-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Run EN-03 browser regression
+        run: |
+          set -o pipefail
+          python -u backend/e2e/localization_smoke.py 2>&1 | tee localization-smoke.txt
+      - name: Upload smoke test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: localization-smoke
+          path: localization-smoke.txt
+          if-no-files-found: warn

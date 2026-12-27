@@ -1,0 +1,65 @@
+
+name: Backend tests & coverage
+
+# Sprint 3 deliverables 2 and 3: automated tests and minimum 50% coverage.
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests and coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests with coverage gate (50%)
+        run: |
+          set -o pipefail
+          npm run test:coverage 2>&1 | tee test-output.txt
+
+      - name: Publish test and coverage summary
+        if: always()
+        run: |
+          {
+            echo "## Backend test results"
+            echo '```'
+            grep -E '^(ℹ|#) (tests|pass|fail)' test-output.txt || true
+            echo '```'
+            echo "## Coverage report"
+            echo '```'
+            sed -n '/^All files/,$p' test-output.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            backend/lcov.info
+            backend/test-output.txt
+          if-no-files-found: warn

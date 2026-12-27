@@ -1,0 +1,7 @@
+node_modules
+test
+e2e
+coverage
+test-output.txt
+*.log
+.git
