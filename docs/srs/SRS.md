@@ -7,8 +7,8 @@
 | Team | Team 21 |
 | Document owner | Rana Tokmak – Product Owner & Requirements Engineer |
 | Reviewers | Berkay İnam (Architecture), Türkan Eda Uluçay (QA), Ahmet Oba (Scrum Master) |
-| Version | 1.0 (Sprint 2 deliverable, issue #57) |
-| Status | For review |
+| Version | 1.1 (final release; 1.0 was the Sprint 2 deliverable, issue #57) |
+| Status | Final — Product Owner decisions recorded in §9 |
 | Companion documents | [Refined Product Backlog](product-backlog.md) · [NFR & Quality Measures](../sprint2/nfr-quality-measures.md) · [Architecture (SAD)](../architecture.md) · [API contract](../openapi.yaml) · [Acceptance Test Plan](../sprint2/acceptance-test-plan.md) |
 
 ---
@@ -213,19 +213,19 @@ Each requirement is written as *the system shall …*. Priorities follow the sto
 
 ## 4. Business Rules
 
-Values marked **Proposed** are defaults until the admin can change them through FR-14 (US-19). Values marked **Agreed** were decided in Sprint 2.
+Values marked **Agreed** were decided in Sprint 2; values marked **Decided** were confirmed by the Product Owner for the final release (§9). Until FR-14 (US-19) ships, they are fixed defaults in `backend/src/runtime/loanPolicy.js` (the loan period can be overridden with `UNILIB_LOAN_PERIOD_DAYS`).
 
 | ID | Rule | Value | Status | Used by |
 |---|---|---|---|---|
-| BR-01 | Loan period | **14 days** for students and academic staff | Proposed (see §9, D-1) | FR-05, FR-08 |
-| BR-02 | Loan limit (active loans) | Student **5**, Academic staff **10** | Proposed | FR-06 |
+| BR-01 | Loan period | **14 days** for students and academic staff | **Decided** (D-1) | FR-05, FR-08 |
+| BR-02 | Loan limit (active loans) | Student **5**, Academic staff **10** | **Decided** (D-2) | FR-06 |
 | BR-03 | Fine threshold that blocks borrowing | Unpaid total **> 50.00 TRY** blocks; exactly 50.00 is allowed | **Agreed** (IMP-02) | FR-06, FR-12 |
 | BR-04 | Overdue block | **≥ 1** overdue, unreturned loan blocks borrowing | **Agreed** (IMP-02) | FR-06 |
-| BR-05 | Renewal limit | **2** renewals per loan | Proposed | FR-08 |
-| BR-06 | Reservation limit | **3** active reservations per member | Proposed | FR-09 |
-| BR-07 | Pickup window for a held copy | **3 days** | Proposed | FR-10 |
-| BR-08 | Daily fine rate | Student **5.00 TRY**, Academic staff **3.00 TRY**; rate at check-in time applies | Proposed | FR-12 |
-| BR-09 | Overdue days | Calendar days after the due date up to and including the return date; closed days excluded | Agreed (US-15 spec) | FR-12 |
+| BR-05 | Renewal limit | **2** renewals per loan | **Decided** (D-7), applies when US-10 ships | FR-08 |
+| BR-06 | Reservation limit | **3** active reservations per member | **Decided** (D-4) | FR-09 |
+| BR-07 | Pickup window for a held copy | **3 days** | **Decided** (D-4) | FR-10 |
+| BR-08 | Daily fine rate | Student **5.00 TRY**, Academic staff **3.00 TRY**; rate at check-in time applies | **Decided** (D-3) | FR-12 |
+| BR-09 | Overdue days | Calendar days after the due date up to and including the return date; closed days excluded; a due date on a closed day does not move | Agreed (US-15 spec), **Decided** (D-8) | FR-12 |
 | BR-10 | Copy statuses | `AVAILABLE`, `ON_LOAN`, `RESERVED` (held for pickup), `MAINTENANCE`, `LOST` | Agreed (US-06) | FR-03 … FR-10 |
 | BR-11 | Manual copy status | Librarians may set only `AVAILABLE`, `MAINTENANCE`, `LOST`; `ON_LOAN` / `RESERVED` change only through circulation | Agreed (US-04) | FR-04 |
 | BR-12 | Removal protection | A copy on loan / on hold, or a book with such copies or with waiting reservations, cannot be removed | Agreed (US-04) | FR-04 |
@@ -274,11 +274,11 @@ Screens are prototyped in Figma (`docs/ui-ux/`, issue #59): login, catalog searc
 | FR-04 | `POST /books`, `PATCH /books/{bookId}`, `DELETE /books/{bookId}`, `POST /books/{bookId}/copies`, `PATCH /copies/{barcode}`, `DELETE /copies/{barcode}` |
 | FR-05 | `POST /loans/checkout` |
 | FR-07 | `PUT /loans/{loanId}/return` |
-| FR-08 | `POST /loans/{loanId}/renew` *(to be added)* |
-| FR-09 | `POST /reservations`, `PUT /reservations/{reservationId}/cancel` |
-| FR-12 | `GET /fines`, `POST /fines/{fineId}/settle` *(to be added — audit item 8)* |
-| FR-13 | `GET /me/dashboard`, `GET /me/loans?status=RETURNED` *(history, to be added)* |
-| FR-14, FR-15 | `/admin/loan-rules`, `/reports/overdue-loans`, `/reports/popular-books` *(to be added)* |
+| FR-08 | *not in this release:* `POST /loans/{loanId}/renew` |
+| FR-09 | `POST /reservations` · `PUT /reservations/{reservationId}/cancel` stays a contract placeholder (US-13, D-10) |
+| FR-12 | `GET /fines`, `POST /fines/{fineId}/settle` |
+| FR-13 | `GET /me/dashboard`, `GET /me/loans/history`, `GET /members/{memberId}/loans/history` (librarian) |
+| FR-15 | `GET /reports/overdue-loans` · *not in this release:* `/admin/loan-rules` (FR-14), `/reports/popular-books` (US-21) |
 
 ### 6.3 Hardware Interfaces
 None beyond a USB barcode scanner in keyboard mode.
@@ -310,42 +310,48 @@ The logical data model is the ERD in `docs/architecture.md` §4. Summary:
 
 ## 8. Traceability Matrix
 
-| FR | Stories (issue) | Priority | NFR | Story document | Status (2026-12-04) |
+| FR | Stories (issue) | Priority | NFR | Story document | Final status (v1.0, 2026-12-25) |
 |---|---|---|---|---|---|
-| FR-01 | US-01 (#22), US-02 (#23) | Must | NFR-03 | — | To do (carry-over) |
-| FR-02 | US-05 (#26) | Must | NFR-01, NFR-09 | — | To do (carry-over) |
+| FR-01 | US-01 (#22), US-02 (#23) | Must | NFR-03 | `README.md` (demo) | **Partial** — server-side roles and demo sign-in with synthetic accounts (PR #64); university SSO not in release |
+| FR-02 | US-05 (#26) | Must | NFR-01, NFR-09 | — | **Done** (PR #75; Turkish case folding PR #82) |
 | FR-03 | US-06 (#27) | Must | NFR-06 | `sprint2/US-06-…` | **Done** (PR #52) |
-| FR-04 | US-03 (#24), US-04 (#25) | Must | NFR-03, 05, 06, 13 | `sprint3/US-03-04-…` | In review |
-| FR-05 | US-07 (#28) | Must | NFR-03, 04, 05 | acceptance plan AT-07 | In review (PR #64) |
-| FR-06 | US-08 (#29) | Must | NFR-04, 05 | `sprint2/US-08-…` | Specified |
-| FR-07 | US-09 (#30) | Must | NFR-05 | acceptance plan AT-09 | In review (PR #64) |
-| FR-08 | US-10 (#31) | Should | NFR-03 | — | To do |
-| FR-09 | US-11 (#32), US-13 (#34) | Must / Should | NFR-03, 04, 07 | `sprint2/US-11-…`, `US-13-…` | Specified |
-| FR-10 | US-12 (#33) | Should | — | — | To do |
-| FR-11 | US-14 (#35) | Should | — | — | To do |
-| FR-12 | US-15 (#36), US-16 (#37) | Must | NFR-05, 08 | `sprint2/US-15-…` | Specified |
-| FR-13 | US-17 (#38), US-18 (#39) | Must / Could | NFR-08, 11 | — | US-17 in review (PR #64) |
-| FR-14 | US-19 (#40) | Should | NFR-03 | — | To do |
-| FR-15 | US-20 (#41), US-21 (#42) | Must / Could | NFR-02, 03 | — | To do |
-| FR-16 | US-22 (#43) | Won't | — | — | Out of release |
+| FR-04 | US-03 (#24), US-04 (#25) | Must | NFR-03, 05, 06, 13 | `sprint3/US-03-04-…` | **Done** (PR #66) |
+| FR-05 | US-07 (#28) | Must | NFR-03, 04, 05 | `sprint3/runtime-acceptance.md` | **Done** (PR #64) |
+| FR-06 | US-08 (#29) | Must | NFR-04, 05 | `sprint2/US-08-…` | **Done** (PR #70) |
+| FR-07 | US-09 (#30) | Must | NFR-05 | `sprint3/runtime-acceptance.md` | **Done** (PR #64) |
+| FR-08 | US-10 (#31) | Should | NFR-03 | — | Not in release |
+| FR-09 | US-11 (#32), US-13 (#34) | Must / Should | NFR-03, 04, 07 | `sprint2/US-11-…`, `US-13-…` | US-11 **Done** (PR #71); US-13 not in release (D-10) |
+| FR-10 | US-12 (#33) | Should | — | — | Not in release (held copy is shown on the dashboard; no e-mail) |
+| FR-11 | US-14 (#35) | Should | — | — | Not in release |
+| FR-12 | US-15 (#36), US-16 (#37) | Must | NFR-05, 08 | `sprint2/US-15-…` | **Done** (PR #69, PR #73) |
+| FR-13 | US-17 (#38), US-18 (#39) | Must / Could | NFR-08, 11 | `sprint4/US-18-…` | US-17 **Done** (PR #64); US-18 **Done** (branch `feature/us-18-borrowing-history`) |
+| FR-14 | US-19 (#40) | Should | NFR-03 | — | Not in release (fixed defaults, D-9) |
+| FR-15 | US-20 (#41), US-21 (#42) | Must / Could | NFR-02, 03 | — | US-20 **Done** (PR #73); US-21 not in release |
+| FR-16 | US-22 (#43) | Won't | — | — | Out of release (D-11) |
+
+All **Must** requirements except university SSO (FR-01) are delivered. Should items FR-08, FR-10, FR-11 and FR-14 move to the next release.
 
 Test cases for each row are listed in `docs/sprint2/acceptance-test-plan.md` §7.
 
 ---
 
-## 9. Open Decisions (Product Owner)
+## 9. Product Owner Decisions
 
-These items come from the Sprint 2 story documents, the QA consistency audit and PR #64. They are listed here so they are decided once and then copied to every document.
+These questions came from the Sprint 2 story documents, the QA consistency audit, PR #64 and the Sprint 3 README. The Product Owner decided them for the final release on 25 December 2026. Each decision matches what the code does today; changing one later is a backlog item, not a silent code change.
 
-| ID | Question | Proposed answer | Raised in |
-|---|---|---|---|
-| D-1 | Loan period: 14 or 15 days? | 14 days for both member types until US-19 | PR #64 |
-| D-2 | Default loan limits | Student 5, Academic staff 10 | US-08 BR-08-1 |
-| D-3 | Default fine rates | Student 5.00 TRY/day, Academic staff 3.00 TRY/day | US-15 BR-15-5 |
-| D-4 | Reservation limit | 3 active reservations | US-11 |
-| D-5 | Accent-insensitive search (`Calikusu` finds `Çalıkuşu`) | Yes, as a Should within US-05 | Acceptance plan AT-05-02 |
-| D-6 | Check-in endpoint name (`PUT /loans/{id}/return` vs `POST /loans/checkin`) | Keep `PUT /loans/{loanId}/return` (already in the contract); update the architecture document | QA audit item 3 |
-| D-7 | Renewal limit | 2 renewals per loan | this SRS |
+| ID | Question | Decision | Status | Raised in |
+|---|---|---|---|---|
+| D-1 | Loan period: 14 or 15 days? | **14 calendar days** for both member types, due at 23:59:59 Istanbul time. The 15-day proposal is withdrawn. | Decided | PR #64 |
+| D-2 | Default loan limits | **Student 5, Academic staff 10** open loans | Decided | US-08 BR-08-1 |
+| D-3 | Default fine rates | **Student 5.00 TRY/day, Academic staff 3.00 TRY/day** | Decided | US-15 BR-15-5 |
+| D-4 | Reservation limit and pickup window | **3** active reservations per member; held copy kept **3 days** | Decided | US-11 |
+| D-5 | Accent-insensitive search (`Calikusu` finds `Çalıkuşu`) | Turkish **case**-insensitive search is required and delivered (PR #82). Accent-insensitive matching moves to the next release. | Decided — deferred | Acceptance plan AT-05-02 |
+| D-6 | Check-in endpoint name | Keep **`PUT /loans/{loanId}/return`** (contract and code) | Decided | QA audit item 3 |
+| D-7 | Renewal limit | **2** renewals per loan, applied when US-10 ships | Decided — deferred with US-10 | this SRS |
+| D-8 | Should a due date that falls on a closed day move? | **No.** The due date stays; closed days are excluded only from fine days (BR-09). | Decided | Sprint 3 README |
+| D-9 | Loan-rule administration (US-19) | Not in this release. Rules are fixed defaults in `loanPolicy.js`; the loan period can be set with `UNILIB_LOAN_PERIOD_DAYS`. | Decided — deferred | Sprint 3 README |
+| D-10 | Reservation cancellation (US-13) | Not in this release. The endpoint stays in the contract as a documented placeholder so the API shape is agreed. | Decided — deferred | Sprint 3 README |
+| D-11 | Purchase suggestions (US-22) | Confirmed **Won't** for this release. | Decided | Product Backlog v1 |
 
 ---
 
@@ -355,3 +361,4 @@ These items come from the Sprint 2 story documents, the QA consistency audit and
 |---|---|---|---|
 | 0.1 | 2026-11-04 | Rana Tokmak | Product Backlog v1: 7 epics, 22 stories, 3 enablers, FR-01 … FR-16 |
 | 1.0 | 2026-12-04 | Rana Tokmak | Detailed SRS: requirements written out, business-rule table, interfaces, data, traceability, open decisions; backlog refined (see `product-backlog.md`) |
+| 1.1 | 2026-12-25 | Rana Tokmak | Final release: PO decisions D-1 … D-11, final traceability status, interfaces updated to the delivered API (incl. US-18 history) |

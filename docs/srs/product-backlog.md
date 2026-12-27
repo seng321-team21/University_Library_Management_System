@@ -1,13 +1,13 @@
-# Refined Product Backlog — Sprint 2
+# Product Backlog — Refined (Sprint 2) and Final Release Status
 
 | Field | Value |
 |---|---|
 | Project | UniLib – University Smart Library & Resource Management System |
 | Owner | Rana Tokmak – Product Owner |
-| Version | 2.0 (refined 2026-12-04; v1 2026-11-04) |
+| Version | 3.0 (final status 2026-12-25; refined 2026-12-04; v1 2026-11-04) |
 | Related | [SRS](SRS.md) · GitHub issues #12–#43 · GitHub Projects Kanban board |
 
-The GitHub issues are the working copy of this backlog. This document is the reviewed snapshot: ordering, estimates, acceptance criteria in Given / When / Then form, and the current status of every item.
+The GitHub issues are the working copy of this backlog. This document is the reviewed snapshot: ordering, estimates, acceptance criteria in Given / When / Then form, and the status of every item. **The final release status is in [§9](#9-final-release-status-v10)**; the status column in §3 is the Sprint 2 snapshot.
 
 ---
 
@@ -224,3 +224,58 @@ A story is done when:
 | Acceptance criteria rewritten as Given / When / Then | Testability for the acceptance test plan. |
 | Business rules collected in SRS §4; open questions in SRS §9 | One place to decide values that several stories use. |
 | Owners assigned from the Sprint 2 RACI and the issue tracker | Needed for the Definition of Ready. |
+| v3.0: final release status added (§9); open PO questions decided (SRS §9, D-1 … D-11) | Final submission, 25 December 2026. |
+
+---
+
+## 9. Final Release Status (v1.0)
+
+Status on 25 December 2026, from merged pull requests on `develop`. A story is **Done** when its code and tests are merged and its acceptance criteria pass in CI.
+
+| ID | Issue | Story | MoSCoW | SP | Status | Evidence |
+|---|---|---|---|---|---|---|
+| US-03 | #24 | Add a new book with copies | Must | 5 | ✅ Done | PR #66 |
+| US-04 | #25 | Edit or remove a book or copy | Must | 3 | ✅ Done | PR #66 |
+| US-05 | #26 | Search books | Must | 5 | ✅ Done | PR #75, PR #82 (Turkish case) |
+| US-06 | #27 | Availability and shelf location | Must | 3 | ✅ Done | PR #52 |
+| US-07 | #28 | Check out a copy by barcode | Must | 8 | ✅ Done | PR #64 |
+| US-08 | #29 | Block ineligible loans | Must | 3 | ✅ Done | PR #70 |
+| US-09 | #30 | Check in a returned copy | Must | 5 | ✅ Done | PR #64 |
+| US-11 | #32 | Reserve a book that is on loan | Must | 5 | ✅ Done | PR #71 |
+| US-15 | #36 | Calculate fines automatically | Must | 5 | ✅ Done | PR #69 |
+| US-16 | #37 | Mark a fine as paid or waived | Must | 3 | ✅ Done | PR #73 |
+| US-17 | #38 | Member dashboard | Must | 5 | ✅ Done | PR #64 |
+| US-20 | #41 | List of overdue loans | Must | 3 | ✅ Done | PR #73 |
+| US-18 | #39 | Borrowing history | Could | 2 | ✅ Done | branch `feature/us-18-borrowing-history`, [story doc](../sprint4/US-18-borrowing-history.md) |
+| US-01 | #22 | Log in with university account | Must | 5 | ◐ Partial | Demo sign-in with synthetic accounts and server-side sessions (PR #64); university SSO not built |
+| US-02 | #23 | Assign roles to users | Must | 3 | ◐ Partial | Four roles enforced on every endpoint; roles come from the demo accounts, no admin role editor |
+| US-10 | #31 | Renew a loan online | Should | 3 | Next release | — |
+| US-12 | #33 | Notify when reserved book is ready | Should | 3 | Next release | Held copy already shows as "Ready for pickup" on the dashboard |
+| US-13 | #34 | Cancel a reservation | Should | 2 | Next release | Contract placeholder (SRS D-10) |
+| US-14 | #35 | E-mail reminder before due date | Should | 3 | Next release | — |
+| US-19 | #40 | Loan rules per member type | Should | 5 | Next release | Fixed defaults (SRS D-9) |
+| US-21 | #42 | Reports on popular books and members | Could | 5 | Next release | — |
+| US-22 | #43 | Suggest a book for purchase | Won't | 3 | Out of release | SRS D-11 |
+
+| Enabler | Issue | Status | Evidence |
+|---|---|---|---|
+| EN-01 Project skeleton and DB schema | #19 | ◐ Partial | Node.js modular monolith and ERD (`docs/architecture.md`); runs on an in-memory store, PostgreSQL not wired |
+| EN-02 Docker Compose and CI | #20 | ✅ Done | `docker compose up --build` (PR #84); CI test, coverage, OpenAPI, browser and SonarCloud workflows |
+| EN-03 TR/EN localization | #21 | ✅ Done | PR #82 |
+
+### Totals
+
+| | Stories | Story points |
+|---|---|---|
+| Done | 13 of 22 | **55 of 87 SP (63 %)** |
+| Must done | 12 of 14 (US-01, US-02 partial) | **53 of 61 Must SP (87 %)** |
+| Should done | 0 of 5 | 0 of 16 |
+| Could done | 1 of 2 | 2 of 7 |
+| Won't | 1 | 3 (not planned) |
+
+### Product Owner notes for the review
+
+- The **MVP goal is met**: a member can search, see availability, reserve, borrow, return, pay fines and see their dashboard and history; librarians run circulation and the catalog from one screen with the rules applied automatically.
+- The two partial Must stories are about identity, not library behavior: the demo sign-in stands in for university SSO so every role can be shown live. Real SSO and a database (EN-01) are the first items for the next release.
+- Should items were deliberately left for the next release so the team could finish every Must rule with tests (SRS §9).
+- Board hygiene: issues #28, #30 and #38 are delivered by PR #64 but were not closed automatically; they can be closed with a link to PR #64.
