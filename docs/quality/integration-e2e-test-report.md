@@ -5,7 +5,7 @@
 | Project | UniLib – University Smart Library & Resource Management System |
 | Deliverable | Final deliverable 2: automated integration and E2E test reports |
 | Author | Türkan Eda Uluçay (QA & Test Automation Engineer) |
-| Code under test | `develop` @ `3417f1e` (after the `v1.0.0-final` tag `6d16321`, documentation-only changes since) plus the E2E suite of PR #89 (`b23e7a7`). Cross-check: the same E2E suite also passes on top of PR #87 (US-18; 223 backend tests). |
+| Original QA snapshot | `develop` @ `3417f1e` (after the `v1.0.0-final` tag `6d16321`, documentation-only changes since) plus the E2E suite of PR #89 (`b23e7a7`). Cross-check: the same E2E suite also passes on top of PR #87 (US-18; 223 backend tests). |
 | Environment | Node.js 22.24.0 · Python 3 + Playwright 1.63 · headless Chromium 159 · run date 25 December 2026 |
 | Related | [Acceptance test plan](../sprint2/acceptance-test-plan.md) · [NFR & quality measures](../sprint2/nfr-quality-measures.md) · [Sprint 3 test report](../sprint3/test-report.md) · [SonarCloud report](sonarqube-report.md) |
 
@@ -20,7 +20,7 @@
 | Browser E2E – localization | EN-03 regression (`backend/e2e/localization_smoke.py`, Ozan) | 9 checkpoints | **9 passed** |
 | Coverage of `backend/src` (unit + integration) | c8 | – | **97.70 % lines, 94.79 % branches, 97.60 % functions** (gate 50 %) |
 
-All automated levels pass. The one delivery finding – the Docker image started without the sign-in that the demo needs (F-1) – is addressed by PR #90. See section 6.
+The original QA snapshot passed all automated levels. F-1 and F-3 have since been addressed; see section 6 and the post-merge verification in section 9.
 
 ## 2. How to Run
 
@@ -89,9 +89,9 @@ The remaining 146 tests are unit tests of the services, including the QA-owned r
 
 | ID | Severity | Finding | Evidence | Status |
 |---|---|---|---|---|
-| F-1 | **High** | **The Docker image cannot demonstrate the protected features.** `docker compose up` starts `node src/server.js` without `UNILIB_DEMO_AUTH`, so only the public catalog, search and book pages work; checkout, check-in, dashboard, reservations and fines return `401 AUTHENTICATION_REQUIRED` and there is no way to sign in. Enabling demo mode is not enough on its own: in demo mode the server binds to `127.0.0.1` inside the container, which the published port cannot reach. | Same configuration started locally (`NODE_ENV=production PORT=… node src/server.js`): `GET /`, `/api/v1/books/BK-1042`, search → 200; `GET /api/v1/me/dashboard`, `POST /api/v1/loans/checkout` → 401. Image build could not be repeated in the QA sandbox (Docker Hub not reachable). | Addressed by PR #90 (Ozan): Compose enables demo sign-in, the server binds `0.0.0.0` only in container demo mode, the port is published on `127.0.0.1:8080` only, credentials are generated per start in a tmpfs, and a Docker Compose smoke workflow was added. QA re-check: all open PRs (#86–#92) merged together – 227/227 backend tests, 29/29 API E2E, 9/9 browser checks (3 runs). |
+| F-1 | **High** | **The Docker image cannot demonstrate the protected features.** `docker compose up` starts `node src/server.js` without `UNILIB_DEMO_AUTH`, so only the public catalog, search and book pages work; checkout, check-in, dashboard, reservations and fines return `401 AUTHENTICATION_REQUIRED` and there is no way to sign in. Enabling demo mode is not enough on its own: in demo mode the server binds to `127.0.0.1` inside the container, which the published port cannot reach. | Same configuration started locally (`NODE_ENV=production PORT=… node src/server.js`): `GET /`, `/api/v1/books/BK-1042`, search → 200; `GET /api/v1/me/dashboard`, `POST /api/v1/loans/checkout` → 401. Image build could not be repeated in the QA sandbox (Docker Hub not reachable). | Addressed by PR #90 (Ozan): Compose enables demo sign-in, the server binds `0.0.0.0` only in container demo mode, the port is published on `127.0.0.1:8080` only, credentials are generated per start in a tmpfs, and a Docker Compose smoke workflow was added. QA re-check: all open PRs (#86–#92) merged together – 227/227 backend tests, 29/29 API E2E, 9/9 browser checks (3 runs). Actual merged-code [Docker smoke CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104380540) passed on 27 December. **Resolved.** |
 | F-2 | Info | US-13 *Cancel a reservation* (#34) is not in the final release: `PUT /reservations/{id}/cancel` stays a contract placeholder and returns 404. | PO decision D-10 in `docs/srs/SRS.md` | Out of release (decided) |
-| F-3 | Low | The design's checkout-blocked screen shows a single reason; US-08 asks to list every reason with numbers (e.g. "Loan limit 5/5", unpaid amount). The live page shows the reason text. | `docs/ui-ux/exports/checkout-blocked.png` | Open – design note. |
+| F-3 | Low | The design's checkout-blocked screen shows a single reason; US-08 asks to list every reason with numbers (e.g. "Loan limit 5/5", unpaid amount). The live page shows the reason text. | `docs/ui-ux/exports/checkout-blocked.png` | Resolved for the design deliverable in merged PR #91: updated illustrative reasons, limits, fine and matching export. The live page shows reason text; reviewer-account Figma access was not separately confirmed. |
 | F-4 | Info | Loan period 14 days and "a due date on a closed day does not move" match the implementation and the E2E checks. | PO decisions D-1 and D-8 in `docs/srs/SRS.md` | Resolved |
 
 No functional defect was found in the journeys above. Earlier QA defects (shelf location for lost copies, misleading badge, endpoints not wired in `server.js`, `app.js` merge conflicts, missing search) were fixed during Sprints 2–3.
@@ -118,4 +118,20 @@ No functional defect was found in the journeys above. Earlier QA defects (shelf 
 
 - State is process-local; database durability, university SSO and notification delivery are outside the delivered scope.
 - Browser E2E covers Chromium only.
-- The Docker image itself could not be built in the QA sandbox; F-1 was verified by running the container's command and environment directly.
+- The original QA sandbox could not build the image. The later merged-code Docker smoke built and started it in GitHub Actions and passed (section 9).
+
+## 9. Post-merge verification — 27 December 2026
+
+All seven final PRs (#86–#92) are merged. Verified snapshot: [develop @ e233f9c](https://github.com/seng321-team21/University_Library_Management_System/commit/e233f9ca52d9b3c5b6db6edd215acc77ab841c9b).
+
+| Check | Result | Evidence |
+|---|---|---|
+| Backend tests | 227/227 passed | [Backend CI](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104602385) |
+| Backend c8 coverage | 97.82% lines / statements, 95.30% branches, 97.67% functions | [Coverage](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104602369) |
+| API E2E | 29/29 passed | [API and browser E2E](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104602460) |
+| MVP browser E2E | 9/9 checks passed | [API and browser E2E](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104602460) |
+| Borrowing-history browser E2E | Passed | [US-18 workflow](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104380510) |
+| Docker Compose + localization | Passed (container, 10 localization checkpoints, restart/credential rotation) | [Docker smoke](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104380540) |
+| SonarCloud | Quality gate passed; [metrics and debt](sonarqube-report.md) | [Scan](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52104602466) |
+
+The Docker and borrowing-history runs tested [`2d96d9e`](https://github.com/seng321-team21/University_Library_Management_System/commit/2d96d9e52baac1197ed882d4d79ed3d2f267c2c9); the subsequent merges through `e233f9c` changed documentation and prototype exports only, not application/test/workflow/container files. F-1 is therefore verified on the final code. Original counts in sections 1–5 describe the dated QA baseline, not the 227-test merged snapshot.

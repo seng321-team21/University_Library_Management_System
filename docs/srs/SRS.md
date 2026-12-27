@@ -324,7 +324,7 @@ The logical data model is the ERD in `docs/architecture.md` §4. Summary:
 | FR-10 | US-12 (#33) | Should | — | — | Not in release (held copy is shown on the dashboard; no e-mail) |
 | FR-11 | US-14 (#35) | Should | — | — | Not in release |
 | FR-12 | US-15 (#36), US-16 (#37) | Must | NFR-05, 08 | `sprint2/US-15-…` | **Done** (PR #69, PR #73) |
-| FR-13 | US-17 (#38), US-18 (#39) | Must / Could | NFR-08, 11 | `sprint4/US-18-…` | US-17 **Done** (PR #64); US-18 **Done** (branch `feature/us-18-borrowing-history`) |
+| FR-13 | US-17 (#38), US-18 (#39) | Must / Could | NFR-08, 11 | `sprint4/US-18-…` | US-17 **Done** (PR #64); US-18 **Done** (PR #87) |
 | FR-14 | US-19 (#40) | Should | NFR-03 | — | Not in release (fixed defaults, D-9) |
 | FR-15 | US-20 (#41), US-21 (#42) | Must / Could | NFR-02, 03 | — | US-20 **Done** (PR #73); US-21 not in release |
 | FR-16 | US-22 (#43) | Won't | — | — | Out of release (D-11) |

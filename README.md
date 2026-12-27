@@ -69,7 +69,7 @@ Open `http://127.0.0.1:8080/demo.html`. Use a synthetic account ID and the match
 | `DEMO-LIBRARIAN` | Librarian | Catalog management, checkout, check-in, fine settlement, and overdue report |
 | `DEMO-ADMIN` | Admin | Overdue report access |
 | `DEMO-STUDENT` | Student | Empty dashboard |
-| `DEMO-ACADEMIC` | Academic staff | Empty dashboard |
+| `DEMO-ACADEMIC` | Academic staff | No active loans; two returned loans in borrowing history |
 | `DEMO-HOLDER` | Student | Two loans and one copy held for pickup |
 | `DEMO-OVERDUE` | Student | Overdue loan `DEMO-LOAN-3` for `CP-1043-01` |
 
@@ -113,6 +113,16 @@ The coverage artifact contains `test-output.txt`, including the c8 text report. 
 | Lines | 97.69–97.70% |
 
 The integrated run had zero failures and skips. It preserves the 162 previously accepted feature tests and the 31 catalog administration tests from PR #66, and adds eight integration tests. Historical reference from PR #78's earlier baseline was 20 passing tests, 92.94% statement and line coverage, 88.75% branch coverage, and 94.73% function coverage.
+
+## Final release verification (27 December 2026)
+
+The merged code passed 227 backend tests (97.82% backend line coverage), 29 API E2E tests, the MVP and borrowing-history browser suites, and a real Docker Compose smoke test. Full-project SonarCloud coverage is 92.1%, with a passing quality gate.
+
+- [Integration and E2E report](docs/quality/integration-e2e-test-report.md#9-post-merge-verification--27-december-2026)
+- [SonarCloud and technical debt report](docs/quality/sonarqube-report.md)
+- [Final scope](docs/srs/product-backlog.md#9-final-release-status-v10) and [individual contributions](CONTRIBUTIONS.md)
+
+The demo uses synthetic accounts and process-local state. University SSO and a persistent database are not included.
 
 ## Related documentation
 
