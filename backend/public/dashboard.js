@@ -99,7 +99,7 @@ window.addEventListener('pagehide', () => {
   clearDashboard();
 });
 window.addEventListener('pageshow', ({ persisted }) => {
-  if (persisted) loadDashboard();
+  if (persisted) void loadDashboard();
 });
 
-loadDashboard();
+void loadDashboard();

@@ -1,7 +1,7 @@
 // US-06: show a book's availability badge, copy counts and shelf location.
 
 import { bindText, clearText, initLocalization, translate as t } from './i18n.js';
-import { errorText, requestJson, statusLabel } from './circulationUi.js';
+import { errorText, requestJson, statusLabel, UiError } from './circulationUi.js';
 
 initLocalization();
 const $ = (id) => document.getElementById(id);
@@ -53,6 +53,8 @@ async function load(bookId) {
   activeLookup = new AbortController();
   const { signal } = activeLookup;
   try {
+    // URL query values bypass the input's HTML pattern; validate before fetching.
+    if (!/^[A-Za-z0-9-]{1,32}$/.test(bookId)) throw new UiError('error.INVALID_BOOK_ID');
     const book = await requestJson(`/api/v1/books/${encodeURIComponent(bookId)}`, { signal });
     if (!signal.aborted) render(book);
   } catch (error) {
@@ -64,7 +66,7 @@ $('lookup').addEventListener('submit', (event) => {
   event.preventDefault();
   const bookId = $('bookId').value.trim();
   history.replaceState(null, '', `?bookId=${encodeURIComponent(bookId)}`);
-  load(bookId);
+  void load(bookId);
 });
 
 $('search').addEventListener('submit', async (event) => {
@@ -122,5 +124,5 @@ $('reserve').addEventListener('click', async (event) => {
 const initial = new URLSearchParams(location.search).get('bookId');
 if (initial) {
   $('bookId').value = initial;
-  load(initial);
+  void load(initial);
 }

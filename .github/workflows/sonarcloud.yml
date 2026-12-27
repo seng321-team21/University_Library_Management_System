@@ -36,7 +36,7 @@ jobs:
 
       - name: Run tests and write LCOV coverage
         working-directory: backend
-        run: npx c8 --reporter=lcov --reporter=text --all --include='src/**/*.js' node --test "test/**/*.test.js"
+        run: npx c8 --reporter=lcov --reporter=text --all --include='src/**/*.js' --include='public/**/*.js' node --test "test/**/*.test.js"
 
       - name: SonarCloud scan
         uses: SonarSource/sonarqube-scan-action@v5
