@@ -7,10 +7,29 @@
 * **Milestones:**  
   * Sprint 1 Release: [`v0.1.0-sprint1`](https://github.com/seng321-team21/University_Library_Management_System/releases/tag/v0.1.0-sprint1)  
   * Sprint 2 Baseline: [`v0.2.0-sprint2`](https://github.com/seng321-team21/University_Library_Management_System/releases/tag/v0.2.0-sprint2)  
+  * Sprint 3 MVP Release: [`v0.3.0-sprint3`](https://github.com/seng321-team21/University_Library_Management_System/releases/tag/v0.3.0-sprint3)  
+  * Final Submission Release: [`v1.0.2-final`](https://github.com/seng321-team21/University_Library_Management_System/releases/tag/v1.0.2-final)  
 
 ---
 
 # SPRINT 4 DELIVERABLES & CONTRIBUTIONS
+
+## Ahmet Oba — Scrum Master & Agile Process Coach
+
+* **Student ID:** 240201024 · **GitHub:** [@ahmet5743](https://github.com/ahmet5743)
+* **Final Agile Governance & Process Report:** Authored [`docs/sprint4/scrum-master-report.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/sprint4/scrum-master-report.md) documenting the Final Sprint Goal, cumulative semester velocity (100+ SP scope across 4 sprints), three dated Final Sprint Stand-up records, Sprint 3 retro follow-up, Final Project Retrospective, Final Impediment Log (`IMP-11`–`IMP-13`, including tracking QA Finding `F-1` and SonarCloud fixes), Final RACI Matrix, and jury readiness audit.
+* **Peer Reviews & Quality Gate Oversight:** Reviewed and approved Final Sprint PRs including [PR #86](https://github.com/seng321-team21/University_Library_Management_System/pull/86) (SonarCloud report), [PR #90](https://github.com/seng321-team21/University_Library_Management_System/pull/90) (Docker Compose demo fix), [PR #91](https://github.com/seng321-team21/University_Library_Management_System/pull/91) (final design & integration evidence), [PR #92](https://github.com/seng321-team21/University_Library_Management_System/pull/92) (UI Sonar findings), plus Sprint 3 closeout PRs [PR #80](https://github.com/seng321-team21/University_Library_Management_System/pull/80) and [PR #81](https://github.com/seng321-team21/University_Library_Management_System/pull/81).
+* **Final Submission Assembly:** Compiled the integrated Final Submission Report, `CONTRIBUTIONS.md` alignment across all 6 members, PDF documentation, and final Teams archive (`SENG321_Final_Team21.zip`).
+
+---
+
+## Berkay İnam — Lead Software Architect & Tech Lead
+
+* **Student ID:** 240201015 · **GitHub:** [@berkay6767-wq](https://github.com/berkay6767-wq)
+* **Final As-Built Architecture Alignment (`PR #97`):** Authored [`docs/architecture/final-architecture-alignment.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/architecture/final-architecture-alignment.md) and updated [`docs/architecture/README.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/architecture/README.md), aligning the Sprint 2 target architecture with the delivered `v1.0.2-final` modular monolith (`libraryRuntime.js`, `demoAuth.js`, `loanPolicy.js`), updated C4 Level 2 (Docker) and Level 3 (Component) Mermaid diagrams, target-vs-delivered traceability, component-to-story mapping, and `ADR-01`–`ADR-06`.
+* **Evidence:** [PR #97 (Merged)](https://github.com/seng321-team21/University_Library_Management_System/pull/97) · [Develop CI Runs #52151060583–#52151060643 (Success)](https://github.com/seng321-team21/University_Library_Management_System/actions/runs/52151060643).
+
+---
 
 ## Türkan Eda Uluçay — Quality Assurance & Test Automation Engineer
 
