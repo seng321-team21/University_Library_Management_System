@@ -1,0 +1,58 @@
+name: Borrowing history browser E2E (US-18)
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'backend/public/**'
+      - 'backend/src/**'
+      - 'backend/e2e/borrowing_history_e2e.py'
+      - '.github/workflows/borrowing-history-e2e.yml'
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'backend/public/**'
+      - 'backend/src/**'
+      - 'backend/e2e/borrowing_history_e2e.py'
+      - '.github/workflows/borrowing-history-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  borrowing-history-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Run US-18 browser E2E
+        run: |
+          set -o pipefail
+          python -u backend/e2e/borrowing_history_e2e.py 2>&1 | tee borrowing-history-e2e.txt
+      - name: Publish result summary
+        if: always()
+        run: |
+          {
+            echo '## US-18 borrowing history browser E2E'
+            echo '```'
+            cat borrowing-history-e2e.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload E2E output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: borrowing-history-e2e
+          path: borrowing-history-e2e.txt
+          if-no-files-found: warn

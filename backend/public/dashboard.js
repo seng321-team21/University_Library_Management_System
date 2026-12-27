@@ -1,5 +1,6 @@
 import { bindText, clearText, initLocalization, translate as t } from './i18n.js';
 import { errorText, formatDueDate, formatKurus, requestJson, UiError } from './circulationUi.js';
+import { assertHistory, renderHistoryRows } from './historyUi.js';
 
 initLocalization();
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,9 @@ function clearDashboard() {
   $('dashboard').hidden = true;
   $('loan-rows').replaceChildren();
   $('reservation-rows').replaceChildren();
+  $('history-rows').replaceChildren();
+  clearText($('history-count'));
+  $('history-count').hidden = true;
   clearText($('unpaid-fines'));
   clearText($('fine-preview'));
 }
@@ -45,8 +49,11 @@ async function loadDashboard() {
   delete status.dataset.state;
   bindText(status, () => t('dashboard.loading'));
   try {
-    const { currentLoans, activeReservations, totalUnpaidFineKurus, accruedFinePreviewKurus } =
-      await requestJson('/api/v1/me/dashboard', { signal });
+    const [{ currentLoans, activeReservations, totalUnpaidFineKurus, accruedFinePreviewKurus }, history] =
+      await Promise.all([
+        requestJson('/api/v1/me/dashboard', { signal }),
+        requestJson('/api/v1/me/loans/history', { signal }).then(assertHistory),
+      ]);
     if (signal.aborted) return;
     if (!Array.isArray(currentLoans) || !Array.isArray(activeReservations)) {
       throw new UiError('error.dashboardResponse');
@@ -63,6 +70,14 @@ async function loadDashboard() {
       $('reservation-rows').append(row(reservation.bookId,
         () => t(reservation.status === 'CONFIRMED' ? 'dashboard.ready' : 'dashboard.waiting'),
         () => reservation.queuePosition ?? '—'));
+    }
+
+    renderHistoryRows($('history-rows'), history.loans);
+    $('history-table').hidden = history.loans.length === 0;
+    $('empty-history').hidden = history.loans.length > 0;
+    if (history.totalReturned > history.loans.length) {
+      bindText($('history-count'), () => t('dashboard.historyCount', { shown: history.loans.length, total: history.totalReturned }));
+      $('history-count').hidden = false;
     }
 
     $('loan-table').hidden = currentLoans.length === 0;

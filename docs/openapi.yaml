@@ -571,6 +571,90 @@ paths:
         '500':
           $ref: '#/components/responses/ProtectedInternalServerError'
 
+  /me/loans/history:
+    get:
+      summary: Get the authenticated member's borrowing history
+      operationId: getMyBorrowingHistory
+      description: >-
+        US-18. Requires the `STUDENT` or `ACADEMIC_STAFF` role. Returns the signed-in
+        member's returned loans, newest return first, with any fine assessed for each
+        loan. The verified member identity determines the data scope (NFR-08).
+      security:
+        - bearerAuth: []
+        - demoSession: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of returned loans to include, newest return first.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: The member's returned loans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorrowingHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
+
+  /members/{memberId}/loans/history:
+    get:
+      summary: Get a member's borrowing history (librarian)
+      operationId: getMemberBorrowingHistory
+      description: >-
+        US-18. Requires the `LIBRARIAN` role. Lets circulation staff look up one
+        member's returned loans. Admins use aggregate reports and cannot read
+        individual histories (NFR-08). Unknown members return 404 `MEMBER_NOT_FOUND`;
+        malformed identifiers return 400 `INVALID_MEMBER_ID`.
+      security:
+        - bearerAuth: []
+        - demoSession: []
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9-]{1,64}$'
+            example: "DEMO-ACADEMIC"
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of returned loans to include, newest return first.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: The member's returned loans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorrowingHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/ForbiddenRole'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ProtectedInternalServerError'
+
   /fines:
     get:
       summary: List fines
@@ -1131,6 +1215,58 @@ components:
         accruedFinePreviewKurus:
           $ref: '#/components/schemas/KurusAmount'
           description: Estimated accrued fines in kuruş for current overdue loans, calculated without persisting them.
+
+    BorrowingHistory:
+      type: object
+      additionalProperties: false
+      required: [memberId, totalReturned, loans]
+      properties:
+        memberId:
+          type: string
+        totalReturned:
+          type: integer
+          minimum: 0
+          description: Number of returned loans before the limit is applied.
+        loans:
+          type: array
+          description: Returned loans, newest return first.
+          items:
+            $ref: '#/components/schemas/HistoryLoan'
+
+    HistoryLoan:
+      type: object
+      additionalProperties: false
+      required: [id, bookId, barcode, checkoutDate, dueDate, returnedAt, returnedLate, fine]
+      properties:
+        id: { type: string }
+        bookId: { type: string }
+        barcode: { type: string }
+        checkoutDate:
+          type: string
+          format: date-time
+        dueDate:
+          type: string
+          format: date-time
+        returnedAt:
+          type: string
+          format: date-time
+        returnedLate:
+          type: boolean
+          description: True when the copy was returned after its due date.
+        fine:
+          description: The fine assessed for this loan, or null when none was assessed.
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [id, status, amountKurus]
+              properties:
+                id: { type: string }
+                status:
+                  type: string
+                  enum: [UNPAID, PAID, WAIVED]
+                amountKurus:
+                  $ref: '#/components/schemas/KurusAmount'
 
     DashboardLoan:
       type: object
