@@ -12,6 +12,18 @@
 
 # SPRINT 4 DELIVERABLES & CONTRIBUTIONS
 
+## Türkan Eda Uluçay — Quality Assurance & Test Automation Engineer
+
+* **Student ID:** 220205024 · **GitHub:** [@edaaaulcy](https://github.com/edaaaulcy)
+* **API end-to-end tests:** Added `backend/e2e/mvp.e2e.test.js`. It starts the real server in demo mode and tests the MVP journeys over HTTP: catalog search and errors, sign-in and roles, checkout → dashboard → return, blocking a member with overdue loans (US-08), reservation hold and pickup (US-11), fine assessment and settlement (US-15), the overdue report and two simultaneous checkouts of one copy. 29/29 tests pass (`npm run test:e2e`).
+* **Browser end-to-end test:** Added `backend/e2e/mvp_browser_e2e.py` (Playwright): demo sign-in, catalog, reservation, checkout, return with a fine, member dashboard and a 390 px mobile view. 9/9 checks, stable over repeated runs.
+* **E2E CI workflow:** Added `.github/workflows/e2e-tests.yml`, which runs both suites on every push and PR and uploads the logs as the `e2e-reports` artifact.
+* **Integration & E2E test report:** Wrote [`docs/quality/integration-e2e-test-report.md`](https://github.com/seng321-team21/University_Library_Management_System/blob/develop/docs/quality/integration-e2e-test-report.md) with results per test level (unit, integration, API E2E, browser E2E, localization), coverage (97.70 % lines) and QA findings. Finding F-1 (the Docker image could not show the protected features) was reported to integration and fixed in [PR #90](https://github.com/seng321-team21/University_Library_Management_System/pull/90).
+* **Acceptance and reviews:** Confirmed MVP acceptance of US-07, US-09 and US-17 on issue [#28](https://github.com/seng321-team21/University_Library_Management_System/issues/28) (209/209 tests, 16/16 live API scenarios). Reviewed and approved [PR #87](https://github.com/seng321-team21/University_Library_Management_System/pull/87) (US-18), including its access control. Tested all open PRs (#86–#92) together before the final merge: no conflicts, 227/227 backend tests, 29/29 API E2E tests and 9/9 browser checks.
+* **Evidence:** [PR #89](https://github.com/seng321-team21/University_Library_Management_System/pull/89) (branch `feature/final-e2e-tests`), [E2E workflow runs](https://github.com/seng321-team21/University_Library_Management_System/actions/workflows/e2e-tests.yml).
+
+---
+
 ## Ozan Kenan Güngör — Implementation & Integration Engineer
 
 * **EN-03 ([#21](https://github.com/seng321-team21/University_Library_Management_System/issues/21), 3 SP):** Added Turkish and English language files and a language selector to the catalog, circulation desk, dashboard and demo sign-in pages. Search now handles Turkish case and Unicode normalization without changing the API contract.
