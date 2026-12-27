@@ -17,7 +17,7 @@ const ACADEMIC = 'DEMO-ACADEMIC';
 const HOLDER = 'DEMO-HOLDER';
 const OVERDUE = 'DEMO-OVERDUE';
 
-async function startServer(t, demoMode, port = '0') {
+async function startServer(t, demoMode, port = '0', containerDemo = false) {
   const directory = await mkdtemp(join(tmpdir(), 'unilib-runtime-'));
   const credentials = join(directory, 'credentials');
   const child = spawn(process.execPath, [SERVER], {
@@ -25,6 +25,7 @@ async function startServer(t, demoMode, port = '0') {
       ...process.env,
       PORT: port,
       UNILIB_DEMO_AUTH: demoMode ? '1' : '0',
+      UNILIB_DEMO_CONTAINER: containerDemo ? '1' : '0',
       UNILIB_DEMO_CREDENTIALS_DIR: credentials,
       UNILIB_LOAN_PERIOD_DAYS: '14',
       UNILIB_CLOSED_DAYS: '',
@@ -112,6 +113,25 @@ test('server.js default mode serves catalog and rejects every protected operatio
   }
   assert.equal((await call('POST', '/demo/session', { body: { account: STUDENT, credential: 'invalid' } })).status, 404);
   assert.equal((await call('PUT', '/api/v1/reservations/RSV-0001/cancel')).status, 404);
+});
+
+test('server.js container demo is explicit and retains auth, host and origin checks', { timeout: 10000 }, async (t) => {
+  await assert.rejects(startServer(t, false, '0', true), /Server exited before readiness/);
+  const { base, call, signIn, credentials } = await startServer(t, true, '0', true);
+  assert.equal((await stat(credentials)).mode & 0o777, 0o700);
+  assert.equal((await call('GET', '/demo.html')).status, 200);
+  assert.equal((await call('GET', '/api/v1/me/dashboard')).status, 401);
+  assert.equal((await call('POST', '/demo/session', { origin: 'http://example.invalid', body: {} })).status, 403);
+  const rejectedHost = await new Promise((resolve, reject) => {
+    get(base + '/', { headers: { Host: 'example.invalid' } }, (response) => {
+      response.resume();
+      resolve(response.statusCode);
+    }).on('error', reject);
+  });
+  assert.equal(rejectedHost, 400);
+  const cookie = await signIn(STUDENT);
+  assert.equal((await call('GET', '/api/v1/me/dashboard', { cookie })).status, 200);
+  assert.equal((await call('POST', '/api/v1/loans/checkout', { cookie })).status, 403);
 });
 
 test('server.js demo rejects forged credentials, wrong roles, cross-member input and foreign Origins', { timeout: 10000 }, async (t) => {

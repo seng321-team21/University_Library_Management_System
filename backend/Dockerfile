@@ -1,7 +1,8 @@
 # UniLib backend: production-style image for the SENG 321 final submission.
 FROM node:22-alpine
 
-WORKDIR /app
+# Preserve the repository/backend layout used by the credential-path guard.
+WORKDIR /app/backend
 
 # Install locked dependencies first for better layer caching.
 COPY package.json package-lock.json ./

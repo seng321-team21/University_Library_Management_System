@@ -12,7 +12,28 @@ From the repository root:
 docker compose up --build
 ```
 
-The API and catalog are served at `http://127.0.0.1:8080/`. Stop with `Ctrl+C`, then run `docker compose down` to remove the container.
+The catalog and demo are served at `http://127.0.0.1:8080/`. Open
+`http://127.0.0.1:8080/demo.html` to sign in. In another terminal, read the
+generated token for a demo account (do not commit or share the token):
+
+```bash
+docker compose exec -T backend cat /tmp/unilib-demo-credentials/DEMO-LIBRARIAN.token
+docker compose exec -T backend cat /tmp/unilib-demo-credentials/DEMO-STUDENT.token
+```
+
+Use the matching account ID and token on the sign-in page. The accounts and
+walkthrough below also apply to Docker. Compose publishes the port on host
+loopback only; use the numeric `127.0.0.1` address, not a LAN address. The
+container uses an explicit demo-only listener mode with the existing Host,
+Origin, role and session checks. The tokens are generated in a private tmpfs
+directory and change on restart. Demo data is process-local and resets on
+restart; this is not production authentication or persistent storage.
+
+Stop with `Ctrl+C`, then run `docker compose down` to remove the container.
+For automated verification on a **fresh** Compose instance, run
+`python backend/e2e/docker_smoke.py` after installing Playwright and Chromium
+as described in the [localization guide](docs/sprint4/EN-03-localization.md).
+The smoke test changes synthetic records and restarts the backend.
 
 The image is built from `backend/Dockerfile` (Node.js 22 Alpine, production dependencies only, non-root user, health check on `/`). Configuration is in `docker-compose.yml`; the loan period is set with `UNILIB_LOAN_PERIOD_DAYS` (default 14).
 
@@ -56,7 +77,7 @@ For a basic walkthrough, check out `CP-1042-01` to `DEMO-STUDENT` from the circu
 
 For the reservation flow, the student and academic accounts can queue for `BK-1043`. Checking in `DEMO-LOAN-3` assigns its copy to the first queued member and assesses the overdue fine. The librarian can then check out the held copy to that member. Fine listing, settlement, and overdue reporting are available through the API. Refresh the overdue member's dashboard to see the updated balance after settlement.
 
-Demo mode binds to IPv4 loopback and checks the request host. Browser sign-in sets an opaque, one-hour `HttpOnly`, `SameSite=Strict` cookie. Cookie-authenticated writes require the demo Origin. API clients can use their generated opaque credential as a Bearer credential. Identity and roles come from the server's synthetic accounts. The demo uses local HTTP. University SSO and production authentication remain separate work.
+Outside Compose, demo mode binds to IPv4 loopback and checks the request host. Compose uses the explicit container-mode listener described above. Do not enable that listener on an exposed host. Browser sign-in sets an opaque, one-hour `HttpOnly`, `SameSite=Strict` cookie. Cookie-authenticated writes require the demo Origin. API clients can use their generated opaque credential as a Bearer credential. Identity and roles come from the server's synthetic accounts. The demo uses local HTTP. University SSO and production authentication remain separate work.
 
 Catalog administration is available through the librarian API. `POST /api/v1/books` adds a book with copies. Search and availability use the same committed catalog as checkout. Removed records remain withdrawn internally for historical references, and the runtime reserves their book IDs and copy barcodes until restart. See the [US-03 and US-04 story document](docs/sprint3/US-03-04-catalog-management.md) for the full set of endpoints and rules.
 
